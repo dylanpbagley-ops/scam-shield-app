@@ -1,5 +1,5 @@
 import { createClient, type Client } from '@libsql/client';
-import { randomBytes } from 'crypto';
+import { randomInt } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -135,6 +135,25 @@ const SCHEMA_STATEMENTS = [
     used_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );`,
+  // Superseded password_reset_tokens (link-in-email) with a short numeric
+  // code entered directly in the app — see createPasswordResetCode() below
+  // for why. password_reset_tokens is kept (unused) rather than dropped,
+  // matching how confidence_score/score_awarded were handled elsewhere in
+  // this file: an unused column/table costs nothing, a migration risks more
+  // than it's worth. Deliberately a separate table rather than reusing
+  // password_reset_tokens: that table's token column is UNIQUE, which isn't
+  // safe for short 6-digit codes (collisions across different users become
+  // plausible over time), and a code's validity here is scoped to
+  // (user_id, code) together rather than the code alone.
+  `CREATE TABLE IF NOT EXISTS password_reset_codes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_reset_codes_user ON password_reset_codes(user_id);`,
   `CREATE INDEX IF NOT EXISTS idx_checks_user ON checks(user_id);`,
   `CREATE INDEX IF NOT EXISTS idx_checks_session ON checks(session_id);`,
   `CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_sessions(user_id);`,
@@ -563,45 +582,49 @@ export async function logUsageEvent(data: {
 }
 
 // ---------------------------------------------------------------------------
-// Password reset tokens
+// Password reset codes
 // ---------------------------------------------------------------------------
-export type PasswordResetToken = {
+// A short numeric code entered directly in the app, instead of a link sent
+// by email — see the comment on the password_reset_codes CREATE TABLE
+// statement above for why. Validity is scoped to (user_id, code) together,
+// not the code alone, since codes aren't globally unique.
+export type PasswordResetCode = {
   id: number;
   user_id: number;
-  token: string;
+  code: string;
   expires_at: string;
   used_at: string | null;
   created_at: string;
 };
 
-export async function createPasswordResetToken(userId: number): Promise<{ token: string; expiresAt: string }> {
+export async function createPasswordResetCode(userId: number): Promise<{ code: string; expiresAt: string }> {
   const db = await getDb();
-  const token = randomBytes(24).toString('hex');
+  const code = randomInt(100000, 1000000).toString();
   await db.execute({
-    sql: `INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (?, ?, datetime('now', '+1 hour'))`,
-    args: [userId, token],
+    sql: `INSERT INTO password_reset_codes (user_id, code, expires_at) VALUES (?, ?, datetime('now', '+15 minutes'))`,
+    args: [userId, code],
   });
   const result = await db.execute({
-    sql: `SELECT expires_at FROM password_reset_tokens WHERE token = ?`,
-    args: [token],
+    sql: `SELECT expires_at FROM password_reset_codes WHERE user_id = ? AND code = ? ORDER BY id DESC LIMIT 1`,
+    args: [userId, code],
   });
-  return { token, expiresAt: result.rows[0]?.expires_at as string };
+  return { code, expiresAt: result.rows[0]?.expires_at as string };
 }
 
-export async function getValidPasswordResetToken(token: string): Promise<PasswordResetToken | null> {
+export async function getValidPasswordResetCode(userId: number, code: string): Promise<PasswordResetCode | null> {
   const db = await getDb();
   const result = await db.execute({
-    sql: `SELECT * FROM password_reset_tokens WHERE token = ? AND used_at IS NULL AND expires_at > datetime('now') LIMIT 1`,
-    args: [token],
+    sql: `SELECT * FROM password_reset_codes WHERE user_id = ? AND code = ? AND used_at IS NULL AND expires_at > datetime('now') ORDER BY id DESC LIMIT 1`,
+    args: [userId, code],
   });
-  return (result.rows[0] as unknown as PasswordResetToken) || null;
+  return (result.rows[0] as unknown as PasswordResetCode) || null;
 }
 
-export async function markPasswordResetTokenUsed(token: string): Promise<void> {
+export async function markPasswordResetCodeUsed(id: number): Promise<void> {
   const db = await getDb();
   await db.execute({
-    sql: `UPDATE password_reset_tokens SET used_at = datetime('now') WHERE token = ?`,
-    args: [token],
+    sql: `UPDATE password_reset_codes SET used_at = datetime('now') WHERE id = ?`,
+    args: [id],
   });
 }
 
@@ -633,8 +656,9 @@ export async function exportUserData(userId: number) {
 
 export async function deleteUserAccount(userId: number): Promise<boolean> {
   const db = await getDb();
-  // trusted_contacts, second_opinion_requests, and password_reset_tokens
-  // reference users with ON DELETE CASCADE (see schema) — deleting the user
+  // trusted_contacts, second_opinion_requests, password_reset_tokens, and
+  // password_reset_codes reference users with ON DELETE CASCADE (see
+  // schema) — deleting the user
   // row cleans those up automatically. checks/practice_sessions/usage_events
   // use ON DELETE SET NULL, so those rows survive as anonymized history
   // rather than vanishing — that's intentional: aggregate usage stats in

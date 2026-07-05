@@ -102,14 +102,20 @@ export async function sendResolutionEmail(opts: { to: string; requesterName: str
 }
 
 /**
- * Sends the "reset your password" email. Returns true if an email was
- * actually sent. If SMTP isn't configured, this quietly returns false and
- * logs the link instead, so local dev still works without real email.
+ * Sends the "reset your password" code — plain digits, not a link. A
+ * "click here to reset your password" link from a brand-new sender is the
+ * single most common phishing pattern there is, and Gmail's anti-phishing
+ * filters are known to strip or defang exactly that kind of link even in
+ * legitimate mail; a plain numeric code in the body is much less likely to
+ * be touched. It also means the whole reset flow can stay inside the app —
+ * the user never has to leave it to tap a link. Returns true if an email
+ * was actually sent. If SMTP isn't configured, this quietly returns false
+ * and logs the code instead, so local dev still works without real email.
  */
-export async function sendPasswordResetEmail(opts: { to: string; resetUrl: string }): Promise<boolean> {
+export async function sendPasswordResetEmail(opts: { to: string; code: string }): Promise<boolean> {
   const transporter = getTransporter();
   if (!transporter) {
-    console.warn(`[notify] SMTP not configured — skipping email. Use this link instead: ${opts.resetUrl}`);
+    console.warn(`[notify] SMTP not configured — skipping email. Use this code instead: ${opts.code}`);
     return false;
   }
 
@@ -117,14 +123,16 @@ export async function sendPasswordResetEmail(opts: { to: string; resetUrl: strin
     await transporter.sendMail({
       from: FROM_HEADER,
       to: opts.to,
-      subject: 'Reset your Scam Shield password',
+      subject: 'Your Scam Shield reset code',
       text:
         `We got a request to reset your Scam Shield password.\n\n` +
-        `Reset it here (this link works for 1 hour):\n${opts.resetUrl}\n\n` +
+        `Your code is: ${opts.code}\n\n` +
+        `Enter it in the app to choose a new password. It works for 15 minutes.\n\n` +
         `If you didn't ask for this, you can safely ignore this email.`,
       html:
         `<p>We got a request to reset your Scam Shield password.</p>` +
-        `<p><a href="${opts.resetUrl}">Click here to choose a new password</a> — this link works for 1 hour.</p>` +
+        `<p style="font-size:32px;font-weight:bold;letter-spacing:4px;">${opts.code}</p>` +
+        `<p>Enter this code in the app to choose a new password. It works for 15 minutes.</p>` +
         `<p>If you didn't ask for this, you can safely ignore this email.</p>`,
     });
     return true;
