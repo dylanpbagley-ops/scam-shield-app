@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Tesseract from 'tesseract.js';
 import { RISK_STYLES, RISK_LABELS, type RiskLevel, type ManipulationProfile } from '@/lib/risk';
 import SecondOpinionPanel from '@/app/components/SecondOpinionPanel';
+import InstallAppBanner from '@/app/components/InstallAppBanner';
 
 type AnalyzeResult = {
   verdict: string;
@@ -161,6 +162,8 @@ export default function CheckPage() {
         <h1 className="text-4xl md:text-5xl font-bold">Check a Suspicious Message</h1>
         <p className="text-xl text-slate-600">Paste it in below and we&rsquo;ll look it over together.</p>
       </header>
+
+      <InstallAppBanner />
 
       {/* Activity counts — plain participation counts, not a synthesized score */}
       <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-md">
