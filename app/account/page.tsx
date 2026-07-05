@@ -25,6 +25,7 @@ type OpinionRequest = {
   created_at: string;
   contact_name: string;
   contact_phone: string | null;
+  email_sent: number;
 };
 
 type Stats = { scenariosCompleted: number; checksCompleted: number };
@@ -243,11 +244,13 @@ export default function AccountPage() {
           <p className="text-lg text-slate-500">You haven&rsquo;t asked anyone for a second opinion yet.</p>
         ) : (
           <div className="space-y-4">
-            {requests.map((r) => (
+            {requests.map((r) => {
+              const pendingManualSms = r.status === 'sent' && !r.email_sent && !!r.contact_phone;
+              return (
               <div key={r.id} className="p-4 border-2 border-slate-200 rounded-lg space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-lg font-bold">Sent to {r.contact_name}</p>
-                  <StatusPill status={r.status} />
+                  <p className="text-lg font-bold">{pendingManualSms ? 'Second opinion for' : 'Sent to'} {r.contact_name}</p>
+                  <StatusPill status={r.status} pendingManualSms={pendingManualSms} />
                 </div>
                 <p className="text-lg text-slate-700">&ldquo;{truncate(r.message_text, 140)}&rdquo;</p>
                 {r.contact_reply && (
@@ -257,16 +260,23 @@ export default function AccountPage() {
                   </div>
                 )}
                 {r.status !== 'resolved' && r.contact_phone && (
-                  <a
-                    href={buildSmsLink(
-                      r.contact_phone,
-                      user.name,
-                      `${window.location.origin}/second-opinion/${r.token}`
+                  <div className={pendingManualSms ? 'bg-orange-50 border border-orange-200 rounded-lg p-3 space-y-1' : undefined}>
+                    {pendingManualSms && (
+                      <p className="text-base font-bold text-orange-900">
+                        This hasn&rsquo;t been sent yet — tap below, then tap Send in your messaging app.
+                      </p>
                     )}
-                    className="inline-block text-base font-bold text-blue-800 underline"
-                  >
-                    Text this link to {r.contact_name}
-                  </a>
+                    <a
+                      href={buildSmsLink(
+                        r.contact_phone,
+                        user.name,
+                        `${window.location.origin}/second-opinion/${r.token}`
+                      )}
+                      className="inline-block text-base font-bold text-blue-800 underline"
+                    >
+                      Text this link to {r.contact_name}
+                    </a>
+                  </div>
                 )}
                 {r.status !== 'resolved' && (
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -279,7 +289,8 @@ export default function AccountPage() {
                   <p className="text-base font-bold text-slate-600">Outcome: {outcomeLabel(r.outcome)}</p>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -368,7 +379,10 @@ function FormField({ label, value, onChange, placeholder, type = 'text' }: { lab
   );
 }
 
-function StatusPill({ status }: { status: string }) {
+function StatusPill({ status, pendingManualSms }: { status: string; pendingManualSms?: boolean }) {
+  if (status === 'sent' && pendingManualSms) {
+    return <span className="text-base font-bold px-3 py-1 rounded-full bg-orange-100 text-orange-900">Not sent yet</span>;
+  }
   const map: Record<string, { label: string; className: string }> = {
     sent: { label: 'Waiting for reply', className: 'bg-yellow-100 text-yellow-900' },
     replied: { label: 'They replied', className: 'bg-green-100 text-green-900' },

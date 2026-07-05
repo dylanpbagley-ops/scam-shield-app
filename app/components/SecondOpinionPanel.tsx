@@ -40,6 +40,7 @@ export default function SecondOpinionPanel({
   const [sentPhone, setSentPhone] = useState<string | null>(null);
   const [sentShareUrl, setSentShareUrl] = useState('');
   const [sentEmailSent, setSentEmailSent] = useState(false);
+  const [smsLinkClicked, setSmsLinkClicked] = useState(false);
 
   // New-contact mini form
   const [newName, setNewName] = useState('');
@@ -120,6 +121,7 @@ export default function SecondOpinionPanel({
       setSentPhone(data.contactPhone || null);
       setSentShareUrl(data.shareUrl || '');
       setSentEmailSent(!!data.emailSent);
+      setSmsLinkClicked(false);
       setState('sent');
     } catch (error) {
       console.error('Send second opinion error:', error);
@@ -162,21 +164,54 @@ export default function SecondOpinionPanel({
   }
 
   if (state === 'sent') {
+    // Nothing was actually delivered automatically in this case — the
+    // contact only has a phone on file (or prefers text), so the message
+    // only reaches them once the user taps the button below AND then taps
+    // Send inside their own messaging app. No website can press that Send
+    // button on the user's behalf — that's a deliberate OS restriction, so
+    // no site can silently text people on your behalf — so the UI has to
+    // be explicit that this step is still required rather than implying
+    // it's already handled.
+    if (sentPhone && !sentEmailSent) {
+      return (
+        <div className="bg-yellow-50 p-6 rounded-2xl border-2 border-yellow-400 text-center space-y-3">
+          <p className="text-2xl font-bold">One More Step</p>
+          <p className="text-xl text-slate-700">
+            {smsLinkClicked ? (
+              <>We opened your messaging app with the text ready for {sentTo}. Don&rsquo;t forget to tap <strong>Send</strong> there to actually deliver it.</>
+            ) : (
+              <>This hasn&rsquo;t been sent yet. Tap the button below to open your messaging app with the text ready — then tap <strong>Send</strong> there to deliver it to {sentTo}.</>
+            )}
+          </p>
+          <a
+            href={buildSmsLink(sentPhone, user?.name || 'A Scam Shield user', sentShareUrl)}
+            onClick={() => setSmsLinkClicked(true)}
+            className="inline-block bg-blue-800 hover:bg-blue-900 text-white text-lg font-bold px-6 py-3 rounded-lg shadow-sm transition-colors"
+          >
+            {smsLinkClicked ? 'Open Messaging App Again' : `Text This Link to ${sentTo}`}
+          </a>
+          <p className="text-lg text-slate-500">
+            <Link href="/account" className="underline text-blue-800">
+              View in My Account
+            </Link>
+          </p>
+        </div>
+      );
+    }
+
     return (
       <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-400 text-center space-y-3">
-        <p className="text-2xl font-bold">Second Opinion Requested</p>
-        <p className="text-xl text-slate-700">Waiting for {sentTo}</p>
-        {sentEmailSent && (
-          <p className="text-base text-slate-600">
-            If {sentTo} doesn&rsquo;t see the email soon, ask them to check their spam or junk folder.
-          </p>
-        )}
+        <p className="text-2xl font-bold">Second Opinion Sent</p>
+        <p className="text-xl text-slate-700">We emailed {sentTo}.</p>
+        <p className="text-base text-slate-600">
+          If {sentTo} doesn&rsquo;t see the email soon, ask them to check their spam or junk folder.
+        </p>
         {sentPhone && (
           <a
             href={buildSmsLink(sentPhone, user?.name || 'A Scam Shield user', sentShareUrl)}
-            className="inline-block bg-blue-800 hover:bg-blue-900 text-white text-lg font-bold px-6 py-3 rounded-lg shadow-sm transition-colors"
+            className="inline-block bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-900 text-lg font-bold px-6 py-3 rounded-lg transition-colors"
           >
-            Text This Link to {sentTo}
+            Also Text This Link to {sentTo}
           </a>
         )}
         <p className="text-lg text-slate-500">
