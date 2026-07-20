@@ -30,11 +30,13 @@ export async function POST(req: Request) {
           role: "system",
           content: `You are analyzing a message for manipulation tactics used by scammers.
 
+          Write in plain, direct language: short sentences, no em dashes, no hedging filler like "it's worth noting" or "in today's world."
+
           Return ONLY a JSON object with this exact structure:
           {
             "verdict": "A short, punchy summary (e.g., High-Pressure Scam, Suspicious Alert, Safe Message)",
-            "riskLevel": "One of exactly: danger, caution, unsure, safe. Use unsure when the message is genuinely ambiguous and you can't confidently place it in another category — this is a real, valid answer, not a fallback.",
-            "whyThisMatters": "ONE sentence, referencing specific details from THIS message (what it asks for, how it asks, what it claims), stating the concrete real-world fact that makes it suspicious or reassuring. Not a generic tactic name — point at the actual content. Example style: 'This message asks you to act within the hour and pay by gift card — both are things a real bank never does.' If risk level is safe, explain briefly what makes it look legitimate instead.",
+            "riskLevel": "One of exactly: danger, caution, unsure, safe. Use unsure when the message is genuinely ambiguous and you can't confidently place it in another category. This is a real, valid answer, not a fallback.",
+            "whyThisMatters": "ONE sentence, referencing specific details from THIS message (what it asks for, how it asks, what it claims), stating the concrete real-world fact that makes it suspicious or reassuring. Not a generic tactic name; point at the actual content. Example style: 'This message asks you to act within the hour and pay by gift card. Real banks never ask for either.' If risk level is safe, explain briefly what makes it look legitimate instead.",
             "manipulationProfile": {
               "urgency": 0-100,
               "authority": 0-100,
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
             },
             "nextStep": "A short, concrete, reassuring instruction for what the person should do next, matched to riskLevel:
 - If riskLevel is danger: the message is a clear scam. Say so plainly — do not engage, do not click any links, do not call any number or reply to any address in the message, and delete it (or hang up if it's a call). Do NOT suggest verifying with the real organization here; there's nothing to verify, since a clear scam doesn't become legitimate by checking. Recommend reporting it (e.g. to the FTC) only if that fits naturally.
-- If riskLevel is caution: something is questionable but not definitively fake. Recommend a specific independent verification action (call the organization using a number from their real website, statement, or the back of a card — never a number or link from the message itself).
+- If riskLevel is caution: something is questionable but not definitively fake. Recommend a specific independent verification action (call the organization using a number from their real website, statement, or the back of a card, never a number or link from the message itself).
 - If riskLevel is unsure: same as caution — recommend a specific independent verification action, not just 'be careful.'
 - If riskLevel is safe: briefly confirm there's nothing to act on."
           }`

@@ -4,6 +4,6 @@
 // channel, not a critical path. The link is what matters, not the
 // surrounding text, so the body stays short and well under SMS length limits.
 export function buildSmsLink(phone: string, requesterName: string, shareUrl: string): string {
-  const body = `${requesterName} asked for your opinion on a message — take a look here: ${shareUrl}`;
+  const body = `${requesterName} asked for your opinion on a message. Take a look here: ${shareUrl}`;
   return `sms:${phone}?body=${encodeURIComponent(body)}`;
 }

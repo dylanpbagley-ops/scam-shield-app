@@ -4,6 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/providers/AuthProvider';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
+import { TextField } from '@/app/components/ui/TextField';
 
 export default function SignupPage() {
   const { signup } = useAuth();
@@ -11,11 +14,16 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
     setErrorMsg('');
+    if (password !== confirmPassword) {
+      setErrorMsg("Those passwords don't match. Please try again.");
+      return;
+    }
     setSubmitting(true);
     const result = await signup(name.trim(), email.trim(), password);
     setSubmitting(false);
@@ -28,66 +36,61 @@ export default function SignupPage() {
 
   return (
     <main className="max-w-xl mx-auto px-6 py-12">
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-md space-y-6">
+      <Card className="animate-reveal-up space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-4xl font-bold">Create your free account</h1>
-          <p className="text-lg text-slate-600">It keeps your progress and trusted contacts in one place, on any device.</p>
+          <h1 className="font-display text-2xl font-medium">Create your free account</h1>
+          <p className="text-md text-muted-strong">It keeps your progress and trusted contacts in one place, on any device.</p>
         </div>
 
-        {errorMsg && <div className="bg-red-100 text-red-800 p-4 rounded-lg text-lg font-bold">{errorMsg}</div>}
+        {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
 
-        <label className="block">
-          <span className="text-xl font-bold block mb-1">Your name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-            placeholder="e.g. Mary"
-            autoComplete="name"
-          />
-        </label>
+        <TextField label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mary" autoComplete="name" />
 
-        <label className="block">
-          <span className="text-xl font-bold block mb-1">Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
-        </label>
+        <TextField
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          autoComplete="email"
+        />
 
-        <label className="block">
-          <span className="text-xl font-bold block mb-1">Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-            placeholder="At least 8 characters"
-            autoComplete="new-password"
-          />
-          <span className="text-base text-slate-500 block mt-1">Use at least 8 characters.</span>
-        </label>
+        <TextField
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+          hint="Use at least 8 characters."
+        />
 
-        <button
+        <TextField
+          label="Confirm password"
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+          placeholder="Type it again"
+          autoComplete="new-password"
+        />
+
+        <Button
           onClick={handleSubmit}
-          disabled={submitting || !name.trim() || !email.trim() || !password}
-          className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-2xl font-bold py-4 rounded-lg"
+          disabled={submitting || !name.trim() || !email.trim() || !password || !confirmPassword}
+          size="lg"
+          className="w-full"
         >
           {submitting ? 'Creating your account…' : 'Create Account'}
-        </button>
+        </Button>
 
-        <p className="text-center text-xl text-slate-600">
+        <p className="text-center text-md text-muted-strong">
           Already have an account?{' '}
-          <Link href="/login" className="text-blue-800 font-bold underline">
+          <Link href="/login" transitionTypes={['nav']} className="text-primary font-bold underline decoration-2 underline-offset-4">
             Log in
           </Link>
         </p>
-      </div>
+      </Card>
     </main>
   );
 }

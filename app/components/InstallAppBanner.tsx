@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
 
 const DISMISSED_KEY = 'scamshield-install-dismissed';
 
@@ -64,44 +66,29 @@ export default function InstallAppBanner() {
 
   if (showIosInstructions) {
     return (
-      <section className="bg-blue-50 border border-blue-200 rounded-2xl p-6 space-y-3">
-        <h2 className="text-2xl font-bold">Add Scam Shield to your Home Screen</h2>
-        <p className="text-lg text-slate-700">
+      <Card tone="tint" className="animate-reveal-up space-y-3">
+        <h2 className="text-lg font-bold">Add Scam Shield to your Home Screen</h2>
+        <p className="text-md text-muted-strong">
           Get to Scam Shield in one tap, just like any other app on your phone:
         </p>
-        <ol className="text-lg text-slate-800 space-y-2 list-decimal list-inside">
+        <ol className="text-md text-ink space-y-2 list-decimal list-inside">
           <li>Tap the <strong>Share</strong> button (the square with an arrow, at the bottom of Safari)</li>
           <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
           <li>Tap <strong>Add</strong> in the top corner</li>
         </ol>
-        <button
-          onClick={dismiss}
-          className="bg-slate-200 hover:bg-slate-300 text-slate-900 text-lg font-bold px-5 py-3 rounded-lg"
-        >
-          Got it
-        </button>
-      </section>
+        <Button onClick={dismiss} variant="secondary">Got it</Button>
+      </Card>
     );
   }
 
   return (
-    <section className="bg-blue-50 border border-blue-200 rounded-2xl p-6 space-y-3">
-      <h2 className="text-2xl font-bold">Add Scam Shield to your Home Screen</h2>
-      <p className="text-lg text-slate-700">Get to Scam Shield in one tap, just like any other app on your phone.</p>
+    <Card tone="tint" className="animate-reveal-up space-y-3">
+      <h2 className="text-lg font-bold">Add Scam Shield to your Home Screen</h2>
+      <p className="text-md text-muted-strong">Get to Scam Shield in one tap, just like any other app on your phone.</p>
       <div className="flex flex-col sm:flex-row gap-3">
-        <button
-          onClick={install}
-          className="flex-1 bg-blue-700 hover:bg-blue-800 text-white text-xl font-bold py-4 rounded-lg"
-        >
-          Add to Home Screen
-        </button>
-        <button
-          onClick={dismiss}
-          className="bg-slate-200 hover:bg-slate-300 text-slate-900 text-lg font-bold px-5 py-3 rounded-lg"
-        >
-          Not now
-        </button>
+        <Button onClick={install} className="flex-1">Add to Home Screen</Button>
+        <Button onClick={dismiss} variant="secondary">Not now</Button>
       </div>
-    </section>
+    </Card>
   );
 }

@@ -17,30 +17,26 @@ export function toRiskLevel(value: unknown): RiskLevel {
   return 'unsure';
 }
 
-export const RISK_STYLES: Record<RiskLevel, { container: string; badge: string; ring: string }> = {
+export const RISK_STYLES: Record<RiskLevel, { container: string; ring: string }> = {
   danger: {
-    container: 'bg-red-100 border-red-500 text-red-900',
-    badge: 'bg-red-600',
-    ring: 'bg-red-600',
+    container: 'bg-danger-bg border-danger text-danger-ink',
+    ring: 'bg-danger',
   },
   caution: {
-    container: 'bg-yellow-100 border-yellow-500 text-yellow-900',
-    badge: 'bg-yellow-500',
-    ring: 'bg-yellow-500',
+    container: 'bg-caution-bg border-caution text-caution-ink',
+    ring: 'bg-caution',
   },
-  // Slate/gray is deliberate — this should not read as "less bad than
-  // yellow." It's not a lower-confidence danger rating, it's a different
-  // kind of answer, so it needs to look visually distinct from the graded
-  // danger→caution→safe scale entirely.
+  // A distinct neutral tone is deliberate — this should not read as "less
+  // bad than yellow." It's not a lower-confidence danger rating, it's a
+  // different kind of answer, so it needs to look visually distinct from
+  // the graded danger→caution→safe scale entirely.
   unsure: {
-    container: 'bg-slate-100 border-slate-400 text-slate-900',
-    badge: 'bg-slate-500',
-    ring: 'bg-slate-500',
+    container: 'bg-unsure-bg border-unsure text-unsure-ink',
+    ring: 'bg-unsure',
   },
   safe: {
-    container: 'bg-green-100 border-green-500 text-green-900',
-    badge: 'bg-green-600',
-    ring: 'bg-green-600',
+    container: 'bg-safe-bg border-safe text-safe-ink',
+    ring: 'bg-safe',
   },
 };
 
@@ -65,6 +61,17 @@ const TACTIC_LABELS: Record<keyof ManipulationProfile, string> = {
   fear: 'Fear',
   isolation: 'Isolation',
   reward: 'Too-Good-To-Be-True Reward',
+};
+
+// Plain-language, one-line definitions — shown alongside the tactic chips so
+// a first-time user isn't left to infer what "Isolation" means as a tactic
+// from context alone.
+export const TACTIC_DEFINITIONS: Record<keyof ManipulationProfile, string> = {
+  urgency: 'Pressure to act immediately, before you have time to think it through.',
+  authority: "Claiming to be a bank, government agency, or other authority to make you comply.",
+  fear: 'Threats of arrest, fines, or loss meant to make you panic instead of pause.',
+  isolation: 'Telling you to keep it secret or not check with anyone you trust.',
+  reward: 'A prize, refund, or deal too good to be real, meant to override your caution.',
 };
 
 const TACTIC_DISPLAY_THRESHOLD = 20;

@@ -2,27 +2,39 @@
 
 import Link from 'next/link';
 import { useAuth } from '@/app/providers/AuthProvider';
+import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
 
 export default function NavBar() {
   const { user, loading } = useAuth();
 
   return (
-    <nav className="sticky top-0 z-10 bg-white shadow-md border-b-4 border-blue-700">
-      <div className="max-w-3xl mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <Link href="/" className="text-3xl font-black tracking-tight text-blue-800 hover:text-blue-900 transition-colors flex items-center gap-2">
-          <span aria-hidden="true">🛡️</span> Scam Shield
+    <nav
+      style={{ viewTransitionName: 'site-header' }}
+      className="sticky top-0 z-30 bg-surface-raised shadow-xs border-b border-border-subtle"
+    >
+      <div className="max-w-3xl mx-auto px-6 py-3 flex flex-wrap justify-between items-center gap-4">
+        <Link
+          href="/"
+          transitionTypes={['nav']}
+          className="font-display text-xl font-medium tracking-tight text-ink hover:text-primary transition-colors duration-200 flex items-center gap-2.5"
+        >
+          <Logo className="w-8 h-8" />
+          Scam Shield
         </Link>
 
-        <div className="flex flex-wrap justify-center gap-4 sm:gap-8 items-center">
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-3 items-center">
           <Link
             href="/check"
-            className="text-xl font-bold text-slate-700 hover:text-blue-700 hover:underline underline-offset-8 decoration-4 transition-all"
+            transitionTypes={['nav']}
+            className="text-md font-semibold text-muted-strong hover:text-primary px-3 py-2 rounded-full hover:bg-primary-tint transition-colors duration-200"
           >
             Check a Message
           </Link>
           <Link
             href="/practice"
-            className="text-xl font-bold text-slate-700 hover:text-blue-700 hover:underline underline-offset-8 decoration-4 transition-all"
+            transitionTypes={['nav']}
+            className="text-md font-semibold text-muted-strong hover:text-primary px-3 py-2 rounded-full hover:bg-primary-tint transition-colors duration-200"
           >
             Practice Studio
           </Link>
@@ -31,19 +43,23 @@ export default function NavBar() {
             user ? (
               <Link
                 href="/account"
-                className="text-xl font-bold text-slate-700 hover:text-blue-700 hover:underline underline-offset-8 decoration-4 transition-all"
+                transitionTypes={['nav']}
+                className="text-md font-semibold text-muted-strong hover:text-primary px-3 py-2 rounded-full hover:bg-primary-tint transition-colors duration-200"
               >
                 My Account
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="text-xl font-bold bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-lg shadow-sm transition-colors"
+                transitionTypes={['nav']}
+                className="text-md font-semibold bg-primary hover:bg-primary-hover text-primary-text px-5 py-2.5 rounded-full shadow-sm transition-all duration-200 active:scale-[0.97]"
               >
                 Log In
               </Link>
             )
           )}
+
+          <ThemeToggle />
         </div>
       </div>
     </nav>

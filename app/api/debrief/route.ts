@@ -24,9 +24,11 @@ export async function POST(req: Request) {
       messages: [
         {
           role: "system",
-          content: `You are an expert fraud detection AI analyzing a simulated conversation between a User and a Scammer. 
+          content: `You are an expert fraud detection AI analyzing a simulated conversation between a User and a Scammer.
           Review the chat history and identify the specific psychological manipulation tactics used by the Scammer in each of their messages.
-          
+
+          Write in plain, direct language: short sentences, no em dashes, no filler.
+
           Return ONLY a JSON object with this exact structure:
           {
             "overallFeedback": "A short, encouraging sentence about how the user handled the pressure.",

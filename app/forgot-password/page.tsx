@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/app/providers/AuthProvider';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
+import { TextField } from '@/app/components/ui/TextField';
 
 type Step = 'email' | 'code';
 
@@ -76,40 +79,33 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="max-w-xl mx-auto px-6 py-12">
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-md space-y-6">
+      <Card className="animate-reveal-up space-y-6">
         {step === 'email' ? (
           <>
             <div className="text-center space-y-2">
-              <h1 className="text-4xl font-bold">Reset your password</h1>
-              <p className="text-lg text-slate-600">Enter the email on your account and we&rsquo;ll send you a code to reset your password.</p>
+              <h1 className="font-display text-2xl font-medium">Reset your password</h1>
+              <p className="text-md text-muted-strong">Enter the email on your account and we&rsquo;ll send you a code to reset your password.</p>
             </div>
 
-            {errorMsg && <div className="bg-red-100 text-red-800 p-4 rounded-lg text-lg font-bold">{errorMsg}</div>}
+            {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
 
-            <label className="block">
-              <span className="text-xl font-bold block mb-1">Email</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && sendCode()}
-                className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-                placeholder="you@example.com"
-                autoComplete="email"
-              />
-            </label>
+            <TextField
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && sendCode()}
+              placeholder="you@example.com"
+              autoComplete="email"
+            />
 
-            <button
-              onClick={sendCode}
-              disabled={submitting || !email.trim()}
-              className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-2xl font-bold py-4 rounded-lg"
-            >
+            <Button onClick={sendCode} disabled={submitting || !email.trim()} size="lg" className="w-full">
               {submitting ? 'Sending…' : 'Send Reset Code'}
-            </button>
+            </Button>
 
-            <p className="text-center text-xl text-slate-600">
+            <p className="text-center text-md text-muted-strong">
               Remembered it after all?{' '}
-              <Link href="/login" className="text-blue-800 font-bold underline">
+              <Link href="/login" transitionTypes={['nav']} className="text-primary font-bold underline decoration-2 underline-offset-4">
                 Log in
               </Link>
             </p>
@@ -117,78 +113,66 @@ export default function ForgotPasswordPage() {
         ) : (
           <>
             <div className="text-center space-y-2">
-              <h1 className="text-4xl font-bold">Enter your code</h1>
-              <p className="text-lg text-slate-600">
+              <h1 className="font-display text-2xl font-medium">Enter your code</h1>
+              <p className="text-md text-muted-strong">
                 If {email} has an account, we&rsquo;ve sent a 6-digit code to that inbox. It works for 15 minutes.
               </p>
             </div>
 
-            {errorMsg && <div className="bg-red-100 text-red-800 p-4 rounded-lg text-lg font-bold">{errorMsg}</div>}
+            {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
             {devResetCode && (
-              <div className="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4">
-                <p className="text-base font-bold text-yellow-900">
+              <div className="bg-caution-bg border border-caution rounded-sm p-4">
+                <p className="text-sm font-bold text-caution-ink">
                   Dev mode: no email was actually sent (SMTP isn&rsquo;t configured). Your code is: {devResetCode}
                 </p>
               </div>
             )}
 
-            <label className="block">
-              <span className="text-xl font-bold block mb-1">6-digit code</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none tracking-widest"
-                placeholder="123456"
-                autoComplete="one-time-code"
-              />
-            </label>
+            <TextField
+              label="6-digit code"
+              type="text"
+              inputMode="numeric"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="tracking-widest"
+              placeholder="123456"
+              autoComplete="one-time-code"
+            />
 
-            <label className="block">
-              <span className="text-xl font-bold block mb-1">New password</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-                placeholder="At least 8 characters"
-                autoComplete="new-password"
-              />
-              <span className="text-base text-slate-500 block mt-1">Use at least 8 characters.</span>
-            </label>
+            <TextField
+              label="New password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              hint="Use at least 8 characters."
+            />
 
-            <label className="block">
-              <span className="text-xl font-bold block mb-1">Confirm new password</span>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submitReset()}
-                className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-                placeholder="Type it again"
-                autoComplete="new-password"
-              />
-            </label>
+            <TextField
+              label="Confirm new password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && submitReset()}
+              placeholder="Type it again"
+              autoComplete="new-password"
+            />
 
-            <button
-              onClick={submitReset}
-              disabled={submitting || !code.trim() || !password || !confirmPassword}
-              className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-2xl font-bold py-4 rounded-lg"
-            >
+            <Button onClick={submitReset} disabled={submitting || !code.trim() || !password || !confirmPassword} size="lg" className="w-full">
               {submitting ? 'Saving…' : 'Reset Password'}
-            </button>
+            </Button>
 
-            <p className="text-center text-lg text-slate-600">
+            <p className="text-center text-md text-muted-strong">
               Didn&rsquo;t get a code?{' '}
-              <button onClick={resendCode} disabled={submitting} className="text-blue-800 font-bold underline">
+              <button onClick={resendCode} disabled={submitting} className="text-primary font-bold underline decoration-2 underline-offset-4 cursor-pointer">
                 Send it again
               </button>
-              {resent && <span className="text-green-700 font-bold"> — sent!</span>}
+              {resent && <span className="text-safe-ink font-bold"> Sent!</span>}
             </p>
           </>
         )}
-      </div>
+      </Card>
     </main>
   );
 }

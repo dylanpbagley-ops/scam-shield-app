@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     }
     if (!contact.email && !contact.phone) {
       return NextResponse.json(
-        { error: 'This contact needs an email or phone number on file — add one to send a Second Opinion request.' },
+        { error: 'This contact needs an email or phone number on file. Add one to send a Second Opinion request.' },
         { status: 400 }
       );
     }

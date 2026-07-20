@@ -4,6 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/providers/AuthProvider';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
+import { TextField } from '@/app/components/ui/TextField';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,55 +30,47 @@ export default function LoginPage() {
 
   return (
     <main className="max-w-xl mx-auto px-6 py-12">
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-md space-y-6">
-        <h1 className="text-4xl font-bold text-center">Welcome back</h1>
+      <Card className="animate-reveal-up space-y-6">
+        <h1 className="font-display text-2xl font-medium text-center">Welcome back</h1>
 
-        {errorMsg && <div className="bg-red-100 text-red-800 p-4 rounded-lg text-lg font-bold">{errorMsg}</div>}
+        {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
 
-        <label className="block">
-          <span className="text-xl font-bold block mb-1">Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
-        </label>
+        <TextField
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+          placeholder="you@example.com"
+          autoComplete="email"
+        />
 
-        <label className="block">
-          <span className="text-xl font-bold block mb-1">Password</span>
-          <input
+        <div>
+          <TextField
+            label="Password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            className="w-full p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
             placeholder="Your password"
             autoComplete="current-password"
           />
-          <Link href="/forgot-password" className="text-lg font-bold text-blue-800 underline block mt-1">
+          <Link href="/forgot-password" transitionTypes={['nav']} className="text-md font-semibold text-primary underline decoration-2 underline-offset-4 block mt-2">
             Forgot your password?
           </Link>
-        </label>
+        </div>
 
-        <button
-          onClick={handleSubmit}
-          disabled={submitting || !email.trim() || !password}
-          className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-2xl font-bold py-4 rounded-lg"
-        >
+        <Button onClick={handleSubmit} disabled={submitting || !email.trim() || !password} size="lg" className="w-full">
           {submitting ? 'Logging in…' : 'Log In'}
-        </button>
+        </Button>
 
-        <p className="text-center text-xl text-slate-600">
+        <p className="text-center text-md text-muted-strong">
           Don&rsquo;t have an account yet?{' '}
-          <Link href="/signup" className="text-blue-800 font-bold underline">
+          <Link href="/signup" transitionTypes={['nav']} className="text-primary font-bold underline decoration-2 underline-offset-4">
             Create one
           </Link>
         </p>
-      </div>
+      </Card>
     </main>
   );
 }

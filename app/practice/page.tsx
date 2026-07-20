@@ -1,6 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import PageHeader from '@/app/components/ui/PageHeader';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
+import { TextArea } from '@/app/components/ui/TextField';
+import TypingText from '@/app/components/TypingText';
 
 // These mirror lib/scenario-prompts.ts (the personaDescription lives
 // server-side; the client only needs enough to render the picker and the
@@ -60,10 +65,19 @@ export default function Practice() {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const debriefRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  // Same reasoning as the chat auto-scroll above: the debrief is the payoff
+  // of the whole session, and it renders below an already-full chat panel.
+  useEffect(() => {
+    if (!debrief) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    debriefRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [debrief]);
 
   const startFixed = (s: typeof FIXED_SCENARIOS[0]) => {
     setScenario({ id: s.id, title: s.title, startMessage: s.startMessage, scenarioId: s.id, source: 'fixed' });
@@ -167,97 +181,106 @@ export default function Practice() {
     setErrorMsg('');
   };
 
+  // The debrief API occasionally returns a literal ["None"] instead of an
+  // empty array when there's nothing to flag — filter that out here so the
+  // UI's `.length > 0` guards actually hide the section rather than
+  // rendering a stray "• None" bullet.
+  const isRealNote = (note: string) => !!note && note.trim().toLowerCase() !== 'none';
+  const recognizedTactics = debrief?.recognizedTactics?.filter(isRealNote) ?? [];
+  const missedCues = debrief?.missedCues?.filter(isRealNote) ?? [];
+
   return (
     <main className="max-w-3xl mx-auto space-y-8 p-4 md:p-8">
-      <header className="mb-4 pt-4">
-        <h1 className="text-4xl font-bold">Practice Studio</h1>
-        <p className="text-2xl mt-2 text-slate-600">Safely practice spotting scams. It&rsquo;s only a simulation.</p>
-      </header>
+      <PageHeader
+        title="Practice Studio"
+        subtitle="Safely practice spotting scams. It's only a simulation."
+      />
 
-      {errorMsg && <div className="bg-red-100 text-red-800 p-4 rounded-lg text-lg font-bold">{errorMsg}</div>}
+      {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
 
       {!scenario ? (
         <>
           {/* Fixed examples */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-6">
-            <h2 className="text-2xl font-bold">Choose a scenario to practice:</h2>
-            <div className="grid gap-6">
+          <Card className="space-y-6">
+            <h2 className="text-lg font-bold">Choose a scenario to practice:</h2>
+            <div className="grid gap-5">
               {FIXED_SCENARIOS.map((s) => (
                 <button
                   key={s.id}
                   onClick={() => startFixed(s)}
-                  className="text-left p-6 border border-slate-200 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-300 hover:bg-blue-50 transition-all"
+                  className="text-left p-6 border border-border-subtle rounded-lg shadow-xs hover:shadow-md hover:border-primary hover:bg-primary-tint transition-all duration-200 cursor-pointer"
                 >
-                  <h3 className="text-3xl font-bold text-blue-800 mb-2">{s.title}</h3>
-                  <p className="text-xl">{s.description}</p>
+                  <h3 className="font-display text-xl font-medium text-primary mb-2">{s.title}</h3>
+                  <p className="text-md text-muted-strong">{s.description}</p>
                 </button>
               ))}
             </div>
-          </section>
+          </Card>
 
-          {/* NEW: describe your own, or a random one */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-5">
+          {/* Describe your own, or a random one */}
+          <Card className="space-y-5">
             <div>
-              <h2 className="text-2xl font-bold">Or practice something else</h2>
-              <p className="text-lg text-slate-600 mt-1">
-                Describe a situation you&rsquo;d like to practice — a fake prize, a romance scam,
-                a &ldquo;package delivery&rdquo; text, anything — and we&rsquo;ll set it up for you.
+              <h2 className="text-lg font-bold">Or practice something else</h2>
+              <p className="text-md text-muted-strong mt-1">
+                Describe a situation you&rsquo;d like to practice: a fake prize, a romance scam,
+                a &ldquo;package delivery&rdquo; text, anything. We&rsquo;ll set it up for you.
               </p>
             </div>
 
-            <textarea
+            <TextArea
               value={customDescription}
               onChange={(e) => setCustomDescription(e.target.value)}
               maxLength={300}
-              className="w-full h-28 p-4 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
+              className="h-28"
               placeholder="e.g. Someone calling to say I won a prize but need to pay a fee to claim it"
             />
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <button
+              <Button
                 onClick={() => generateScenario('custom')}
                 disabled={isGenerating || !customDescription.trim()}
-                className="flex-1 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xl font-bold py-4 rounded-lg"
+                className="flex-1"
               >
                 {isGenerating ? 'Setting it up…' : 'Practice This Scenario'}
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => generateScenario('random')}
                 disabled={isGenerating}
-                className="bg-slate-200 hover:bg-slate-300 disabled:opacity-60 text-slate-900 text-xl font-bold py-4 px-6 rounded-lg"
+                variant="secondary"
               >
-                {isGenerating ? 'Thinking…' : '🎲 Surprise Me'}
-              </button>
+                {isGenerating ? 'Thinking…' : 'Surprise Me'}
+              </Button>
             </div>
-          </section>
+          </Card>
         </>
       ) : debrief ? (
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-8 shadow-md">
-          <div className="text-center space-y-4 border-b-2 border-slate-200 pb-8">
-            <h2 className="text-4xl font-bold text-slate-900">Practice Finished</h2>
-            <p className="text-2xl">{debrief.overallFeedback}</p>
+        <div ref={debriefRef}>
+        <Card className="animate-reveal-up space-y-8">
+          <div className="text-center space-y-4 border-b border-border-subtle pb-8">
+            <h2 className="font-display text-2xl font-medium text-ink">Practice Finished</h2>
+            <p className="text-lg text-muted-strong">{debrief.overallFeedback}</p>
             {typeof debrief.scenariosCompleted === 'number' && (
-              <p className="text-xl text-blue-800 font-bold">
+              <p className="text-md text-primary font-bold">
                 You&rsquo;ve now completed {debrief.scenariosCompleted} practice {debrief.scenariosCompleted === 1 ? 'scenario' : 'scenarios'}.
               </p>
             )}
           </div>
 
-          {(debrief.recognizedTactics?.length > 0 || debrief.missedCues?.length > 0) && (
+          {(recognizedTactics.length > 0 || missedCues.length > 0) && (
             <div className="grid gap-4 sm:grid-cols-2">
-              {debrief.recognizedTactics?.length > 0 && (
-                <div className="bg-green-50 border-2 border-green-200 rounded-lg p-5">
-                  <h3 className="text-xl font-bold text-green-800 mb-2">You caught</h3>
-                  <ul className="text-lg space-y-1">
-                    {debrief.recognizedTactics.map((t, i) => <li key={i}>✓ {t}</li>)}
+              {recognizedTactics.length > 0 && (
+                <div className="bg-safe-bg border border-safe rounded-md p-5">
+                  <h3 className="text-md font-bold text-safe-ink mb-2">You caught</h3>
+                  <ul className="text-md space-y-1 text-safe-ink">
+                    {recognizedTactics.map((t, i) => <li key={i}>✓ {t}</li>)}
                   </ul>
                 </div>
               )}
-              {debrief.missedCues?.length > 0 && (
-                <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-5">
-                  <h3 className="text-xl font-bold text-yellow-800 mb-2">Worth watching for next time</h3>
-                  <ul className="text-lg space-y-1">
-                    {debrief.missedCues.map((t, i) => <li key={i}>• {t}</li>)}
+              {missedCues.length > 0 && (
+                <div className="bg-caution-bg border border-caution rounded-md p-5">
+                  <h3 className="text-md font-bold text-caution-ink mb-2">Worth watching for next time</h3>
+                  <ul className="text-md space-y-1 text-caution-ink">
+                    {missedCues.map((t, i) => <li key={i}>• {t}</li>)}
                   </ul>
                 </div>
               )}
@@ -265,16 +288,16 @@ export default function Practice() {
           )}
 
           <div className="space-y-6 pt-2">
-            <h3 className="text-3xl font-bold text-center">Conversation Review</h3>
+            <h3 className="text-xl font-bold text-center">Conversation Review</h3>
             <div className="space-y-6">
               {debrief.replay?.map((msg, index) => (
-                <div key={index} className="bg-slate-100 border border-slate-300 p-6 rounded-lg">
-                  <p className="text-base font-bold text-slate-500 mb-1">{msg.role === 'user' ? 'You said' : 'They said'}</p>
-                  <p className="text-2xl mb-4">&ldquo;{msg.content}&rdquo;</p>
+                <div key={index} className="bg-surface border border-border-subtle p-6 rounded-md">
+                  <p className="text-sm font-bold text-muted mb-1">{msg.role === 'user' ? 'You said' : 'They said'}</p>
+                  <p className="text-lg mb-4">&ldquo;{msg.content}&rdquo;</p>
                   {msg.tacticUsed && msg.tacticUsed !== 'None' && (
-                    <p className="text-lg font-bold text-blue-800 mb-1">Tactic: {msg.tacticUsed}</p>
+                    <p className="text-md font-bold text-primary mb-1">Tactic: {msg.tacticUsed}</p>
                   )}
-                  <div className="bg-white p-4 rounded-lg border border-slate-200 text-xl">
+                  <div className="bg-surface-raised p-4 rounded-sm border border-border-subtle text-md">
                     <span className="font-bold">Analysis:</span> {msg.explanation}
                   </div>
                 </div>
@@ -282,38 +305,38 @@ export default function Practice() {
             </div>
           </div>
 
-          <button
-            onClick={reset}
-            className="w-full bg-blue-700 hover:bg-blue-800 text-white text-2xl font-bold py-6 rounded-xl mt-4"
-          >
-            Choose Another Scenario
-          </button>
-        </section>
+          <Button onClick={reset} size="lg" className="w-full mt-4">Choose Another Scenario</Button>
+        </Card>
+        </div>
       ) : (
         <div className="space-y-6">
-          <section className="bg-white border border-slate-200 rounded-2xl h-[600px] flex flex-col shadow-md">
-            <div className="bg-slate-200 p-4 border-b border-slate-300 text-center">
-              <span className="font-bold text-xl">{scenario.title}</span>
-              <span className="block text-sm text-slate-600">Practice only — this is a simulation</span>
+          <Card className="animate-reveal-scale h-[600px] flex flex-col !p-0 overflow-hidden">
+            <div className="bg-surface p-4 border-b border-border-subtle text-center shrink-0">
+              <span className="font-bold text-md">{scenario.title}</span>
+              <span className="block text-sm text-muted">Practice only, this is a simulation</span>
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {messages.map((msg, index) => (
-                <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] p-5 rounded-xl text-2xl ${msg.role === 'user' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-black'}`}>
-                    {msg.content}
+                <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end animate-bubble-in-right' : 'justify-start animate-bubble-in-left'}`}>
+                  <div className={`max-w-[85%] p-5 rounded-lg text-lg ${msg.role === 'user' ? 'bg-primary text-primary-text' : 'bg-surface text-ink'}`}>
+                    {msg.role === 'assistant' ? <TypingText text={msg.content} /> : msg.content}
                   </div>
                 </div>
               ))}
               {isTyping && (
-                <div className="flex justify-start">
-                  <div className="bg-slate-200 text-slate-600 p-5 rounded-xl text-2xl animate-pulse">Typing…</div>
+                <div className="flex justify-start animate-bubble-in-left">
+                  <div className="bg-surface text-muted p-5 rounded-lg flex items-center gap-1.5" aria-label="Typing">
+                    <span className="typing-dot w-2 h-2 rounded-full bg-current" style={{ animationDelay: '0ms' }} />
+                    <span className="typing-dot w-2 h-2 rounded-full bg-current" style={{ animationDelay: '160ms' }} />
+                    <span className="typing-dot w-2 h-2 rounded-full bg-current" style={{ animationDelay: '320ms' }} />
+                  </div>
                 </div>
               )}
               <div ref={chatEndRef} />
             </div>
 
-            <div className="p-4 bg-slate-100 border-t border-slate-300 flex flex-col sm:flex-row gap-4">
+            <div className="p-4 bg-surface border-t border-border-subtle flex flex-col sm:flex-row gap-4 shrink-0">
               <input
                 type="text"
                 value={inputText}
@@ -321,32 +344,24 @@ export default function Practice() {
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Type your reply here…"
                 disabled={isTyping || isDebriefing}
-                className="flex-1 p-4 text-2xl border-2 border-slate-300 rounded-lg focus:border-blue-700 outline-none"
+                className="flex-1 p-4 text-lg bg-surface-raised border-2 border-border rounded-sm focus:border-primary outline-none transition-colors duration-200"
               />
-              <button
-                onClick={handleSend}
-                disabled={isTyping || isDebriefing || !inputText.trim()}
-                className="bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 text-white px-8 py-4 rounded-lg text-2xl font-bold"
-              >
+              <Button onClick={handleSend} disabled={isTyping || isDebriefing || !inputText.trim()}>
                 Send
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
 
           <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={reset}
-              className="bg-slate-200 hover:bg-slate-300 text-slate-900 text-xl font-bold py-6 px-6 rounded-xl"
-            >
-              Exit Practice
-            </button>
-            <button
+            <Button onClick={reset} variant="secondary" size="lg">Exit Practice</Button>
+            <Button
               onClick={handleDebrief}
               disabled={isTyping || isDebriefing || messages.length < 2}
-              className="flex-1 bg-blue-800 hover:bg-blue-900 disabled:bg-slate-300 disabled:text-slate-500 text-white text-2xl font-bold py-6 rounded-xl shadow-sm"
+              size="lg"
+              className="flex-1"
             >
               {isDebriefing ? 'Analyzing…' : 'Finish & See How I Did'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useAuth } from '@/app/providers/AuthProvider';
 import type { ManipulationProfile, RiskLevel } from '@/lib/risk';
 import { buildSmsLink } from '@/lib/sms';
+import Card from '@/app/components/ui/Card';
+import Button from '@/app/components/ui/Button';
+import { TextField, TextArea } from '@/app/components/ui/TextField';
 
 type TrustedContact = {
   id: number;
@@ -132,35 +135,25 @@ export default function SecondOpinionPanel({
 
   if (state === 'closed') {
     return (
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center space-y-3">
-        <p className="text-2xl font-bold">Still unsure?</p>
+      <Card className="text-center space-y-3">
+        <p className="text-lg font-bold">Still unsure?</p>
         {user ? (
-          <button
-            onClick={open}
-            className="bg-blue-800 hover:bg-blue-900 text-white text-xl font-bold px-8 py-4 rounded-lg shadow-sm transition-colors"
-          >
-            Get a Second Opinion
-          </button>
+          <Button onClick={open} variant="accent" size="lg">Get a Second Opinion</Button>
         ) : (
           <div className="space-y-2">
-            <p className="text-lg text-slate-600">
+            <p className="text-md text-muted-strong">
               Create a free account to set up trusted contacts you can loop in with one tap.
             </p>
-            <Link
-              href="/signup"
-              className="inline-block bg-blue-800 hover:bg-blue-900 text-white text-xl font-bold px-8 py-4 rounded-lg shadow-sm transition-colors"
-            >
-              Set Up a Trusted Contact
-            </Link>
+            <Button href="/signup" variant="accent" size="lg">Set Up a Trusted Contact</Button>
           </div>
         )}
-        {errorMsg && <p className="text-red-700 font-bold">{errorMsg}</p>}
-      </div>
+        {errorMsg && <p className="text-danger font-bold">{errorMsg}</p>}
+      </Card>
     );
   }
 
   if (state === 'loading') {
-    return <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center text-xl text-slate-600">Loading your trusted contacts…</div>;
+    return <Card className="text-center text-lg text-muted-strong">Loading your trusted contacts…</Card>;
   }
 
   if (state === 'sent') {
@@ -174,24 +167,23 @@ export default function SecondOpinionPanel({
     // it's already handled.
     if (sentPhone && !sentEmailSent) {
       return (
-        <div className="bg-yellow-50 p-6 rounded-2xl border-2 border-yellow-400 text-center space-y-3">
-          <p className="text-2xl font-bold">One More Step</p>
-          <p className="text-xl text-slate-700">
+        <div className="animate-reveal-scale bg-caution-bg p-6 rounded-lg border-2 border-caution text-center space-y-3">
+          <p className="text-lg font-bold text-caution-ink">One More Step</p>
+          <p className="text-md text-caution-ink">
             {smsLinkClicked ? (
               <>We opened your messaging app with the text ready for {sentTo}. Don&rsquo;t forget to tap <strong>Send</strong> there to actually deliver it.</>
             ) : (
-              <>This hasn&rsquo;t been sent yet. Tap the button below to open your messaging app with the text ready — then tap <strong>Send</strong> there to deliver it to {sentTo}.</>
+              <>This hasn&rsquo;t been sent yet. Tap the button below to open your messaging app with the text ready, then tap <strong>Send</strong> there to deliver it to {sentTo}.</>
             )}
           </p>
-          <a
+          <Button
             href={buildSmsLink(sentPhone, user?.name || 'A Scam Shield user', sentShareUrl)}
             onClick={() => setSmsLinkClicked(true)}
-            className="inline-block bg-blue-800 hover:bg-blue-900 text-white text-lg font-bold px-6 py-3 rounded-lg shadow-sm transition-colors"
           >
             {smsLinkClicked ? 'Open Messaging App Again' : `Text This Link to ${sentTo}`}
-          </a>
-          <p className="text-lg text-slate-500">
-            <Link href="/account" className="underline text-blue-800">
+          </Button>
+          <p className="text-md text-muted">
+            <Link href="/account" transitionTypes={['nav']} className="underline decoration-2 underline-offset-4 text-primary">
               View in My Account
             </Link>
           </p>
@@ -200,23 +192,23 @@ export default function SecondOpinionPanel({
     }
 
     return (
-      <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-400 text-center space-y-3">
-        <p className="text-2xl font-bold">Second Opinion Sent</p>
-        <p className="text-xl text-slate-700">We emailed {sentTo}.</p>
-        <p className="text-base text-slate-600">
+      <div className="animate-reveal-scale bg-safe-bg p-6 rounded-lg border-2 border-safe text-center space-y-3">
+        <p className="text-lg font-bold text-safe-ink">Second Opinion Sent</p>
+        <p className="text-md text-safe-ink">We emailed {sentTo}.</p>
+        <p className="text-sm text-safe-ink opacity-90">
           If {sentTo} doesn&rsquo;t see the email soon, ask them to check their spam or junk folder.
         </p>
         {sentPhone && (
-          <a
+          <Button
             href={buildSmsLink(sentPhone, user?.name || 'A Scam Shield user', sentShareUrl)}
-            className="inline-block bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-900 text-lg font-bold px-6 py-3 rounded-lg transition-colors"
+            variant="secondary"
           >
             Also Text This Link to {sentTo}
-          </a>
+          </Button>
         )}
-        <p className="text-lg text-slate-500">
+        <p className="text-md text-safe-ink">
           Sent just now ·{' '}
-          <Link href="/account" className="underline text-blue-800">
+          <Link href="/account" transitionTypes={['nav']} className="underline decoration-2 underline-offset-4">
             View in My Account
           </Link>
         </p>
@@ -226,106 +218,61 @@ export default function SecondOpinionPanel({
 
   if (state === 'add_contact') {
     return (
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <Card className="space-y-4">
         <div>
-          <p className="text-2xl font-bold">Who would you like to ask?</p>
-          <p className="text-lg text-slate-600 mt-1">
-            You stay in control — we only reach out to this person when you choose to. No one can see your messages otherwise.
+          <p className="text-lg font-bold">Who would you like to ask?</p>
+          <p className="text-md text-muted-strong mt-1">
+            You stay in control. We only reach out to this person when you choose to, and no one else can see your messages.
           </p>
         </div>
-        {errorMsg && <p className="text-red-700 font-bold">{errorMsg}</p>}
+        {errorMsg && <p className="text-danger font-bold">{errorMsg}</p>}
         <div className="space-y-3">
-          <label className="block">
-            <span className="text-lg font-bold block mb-1">Name</span>
-            <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="w-full p-3 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-              placeholder="e.g. Susan"
-            />
-          </label>
-          <label className="block">
-            <span className="text-lg font-bold block mb-1">Relationship (optional)</span>
-            <input
-              value={newRelationship}
-              onChange={(e) => setNewRelationship(e.target.value)}
-              className="w-full p-3 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-              placeholder="e.g. Daughter"
-            />
-          </label>
-          <label className="block">
-            <span className="text-lg font-bold block mb-1">Email</span>
-            <input
-              type="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              className="w-full p-3 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-              placeholder="e.g. susan@example.com"
-            />
-          </label>
-          <label className="block">
-            <span className="text-lg font-bold block mb-1">Phone (optional)</span>
-            <input
-              type="tel"
-              value={newPhone}
-              onChange={(e) => setNewPhone(e.target.value)}
-              className="w-full p-3 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-              placeholder="e.g. (555) 123-4567"
-            />
-          </label>
+          <TextField label="Name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Susan" />
+          <TextField label="Relationship (optional)" value={newRelationship} onChange={(e) => setNewRelationship(e.target.value)} placeholder="e.g. Daughter" />
+          <TextField label="Email" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="e.g. susan@example.com" />
+          <TextField label="Phone (optional)" type="tel" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="e.g. (555) 123-4567" />
         </div>
-        <button
-          onClick={saveContact}
-          className="w-full bg-blue-700 hover:bg-blue-800 text-white text-xl font-bold py-4 rounded-lg transition-colors"
-        >
-          Save and Continue
-        </button>
-      </div>
+        <Button onClick={saveContact} className="w-full">Save and Continue</Button>
+      </Card>
     );
   }
 
   // pick_contact / sending
   const selected = contacts.find((c) => c.id === selectedContactId);
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-      <p className="text-2xl font-bold">Would you like to share this with {selected?.name || 'someone you trust'}?</p>
-      {errorMsg && <p className="text-red-700 font-bold">{errorMsg}</p>}
+    <Card className="space-y-4">
+      <p className="text-lg font-bold">Would you like to share this with {selected?.name || 'someone you trust'}?</p>
+      {errorMsg && <p className="text-danger font-bold">{errorMsg}</p>}
 
       {contacts.length > 1 && (
         <div className="space-y-2">
           {contacts.map((c) => (
-            <label key={c.id} className="flex items-center gap-3 text-xl p-3 border-2 border-slate-200 rounded-lg cursor-pointer">
+            <label key={c.id} className="flex items-center gap-3 text-lg p-3 border-2 border-border-subtle rounded-md cursor-pointer">
               <input
                 type="radio"
                 name="contact"
                 checked={selectedContactId === c.id}
                 onChange={() => setSelectedContactId(c.id)}
-                className="w-5 h-5"
+                className="w-5 h-5 accent-primary"
               />
-              {c.name}{c.relationship ? ` — ${c.relationship}` : ''}
+              {c.name}{c.relationship ? ` (${c.relationship})` : ''}
             </label>
           ))}
         </div>
       )}
 
-      <label className="block">
-        <span className="text-lg font-bold block mb-1">Add a question (optional)</span>
-        <textarea
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          maxLength={500}
-          className="w-full h-24 p-3 text-xl border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none"
-          placeholder="I'm not sure if this is real. Can you take a look?"
-        />
-      </label>
+      <TextArea
+        label="Add a question (optional)"
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+        maxLength={500}
+        className="h-24"
+        placeholder="I'm not sure if this is real. Can you take a look?"
+      />
 
-      <button
-        onClick={send}
-        disabled={state === 'sending' || !selectedContactId}
-        className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-xl font-bold py-4 rounded-lg transition-colors"
-      >
+      <Button onClick={send} disabled={state === 'sending' || !selectedContactId} className="w-full">
         {state === 'sending' ? 'Sending…' : `Send to ${selected?.name || 'Contact'}`}
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

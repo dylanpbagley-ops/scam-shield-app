@@ -68,7 +68,7 @@ export async function sendSecondOpinionEmail(opts: {
         `<p><strong>The message says:</strong><br/>"${escapeHtml(excerpt)}"</p>` +
         `<p><strong>Scam Shield flagged:</strong> ${escapeHtml(tacticsLine)}</p>` +
         (opts.question ? `<p><strong>${escapeHtml(opts.requesterName)}'s question:</strong> "${escapeHtml(opts.question)}"</p>` : '') +
-        `<p><a href="${opts.replyUrl}">Click here to look it over and reply</a> — no account needed.</p>`,
+        `<p><a href="${opts.replyUrl}">Click here to look it over and reply</a>. No account needed.</p>`,
     });
     return true;
   } catch (error) {
