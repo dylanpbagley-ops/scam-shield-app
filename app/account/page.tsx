@@ -26,7 +26,6 @@ type OpinionRequest = {
   question: string | null;
   status: string;
   contact_reply: string | null;
-  outcome: string | null;
   created_at: string;
   contact_name: string;
   contact_phone: string | null;
@@ -38,11 +37,8 @@ type CheckRecord = {
   message_text: string;
   verdict: string;
   risk_level: string;
-  outcome: string | null;
   created_at: string;
 };
-
-type Stats = { scenariosCompleted: number; checksCompleted: number };
 
 export default function AccountPage() {
   const { user, loading, logout } = useAuth();
@@ -51,7 +47,6 @@ export default function AccountPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [requests, setRequests] = useState<OpinionRequest[]>([]);
   const [checks, setChecks] = useState<CheckRecord[]>([]);
-  const [stats, setStats] = useState<Stats>({ scenariosCompleted: 0, checksCompleted: 0 });
   const [showAddForm, setShowAddForm] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -71,21 +66,18 @@ export default function AccountPage() {
     let active = true;
     (async () => {
       try {
-        const [contactsRes, requestsRes, checksRes, statsRes] = await Promise.all([
+        const [contactsRes, requestsRes, checksRes] = await Promise.all([
           fetch('/api/contacts'),
           fetch('/api/second-opinion'),
           fetch('/api/history'),
-          fetch('/api/stats'),
         ]);
         const contactsData = await contactsRes.json();
         const requestsData = await requestsRes.json();
         const checksData = await checksRes.json();
-        const statsData = await statsRes.json();
         if (!active) return;
         if (contactsRes.ok) setContacts(contactsData.contacts || []);
         if (requestsRes.ok) setRequests(requestsData.requests || []);
         if (checksRes.ok) setChecks(checksData.checks || []);
-        if (statsRes.ok && statsData.stats) setStats(statsData.stats);
       } catch {
         if (active) setErrorMsg('Something went wrong loading your account. Please refresh the page.');
       }
@@ -130,15 +122,15 @@ export default function AccountPage() {
     }
   };
 
-  const resolveRequest = async (token: string, outcome: string | null) => {
+  const resolveRequest = async (token: string) => {
     try {
       const res = await fetch(`/api/second-opinion/${token}/resolve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ outcome }),
+        body: JSON.stringify({ outcome: null }),
       });
       if (res.ok) {
-        setRequests((prev) => prev.map((r) => (r.token === token ? { ...r, status: 'resolved', outcome } : r)));
+        setRequests((prev) => prev.map((r) => (r.token === token ? { ...r, status: 'resolved' } : r)));
       }
     } catch {
       setErrorMsg('Could not update that request. Please try again.');
@@ -174,12 +166,6 @@ export default function AccountPage() {
 
       {errorMsg && <div className="bg-danger-bg text-danger-ink p-4 rounded-sm text-md font-bold">{errorMsg}</div>}
 
-      {/* Progress snapshot */}
-      <Card className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
-        <Stat label="Practice sessions" value={String(stats.scenariosCompleted)} />
-        <Stat label="Messages checked" value={String(stats.checksCompleted)} />
-      </Card>
-
       {/* Checked-message history — so "noted in your history" (shown right
           after a check) actually has somewhere to be looked up again. */}
       <Card className="space-y-4">
@@ -196,9 +182,6 @@ export default function AccountPage() {
                 </div>
                 <p className="text-md font-bold">{c.verdict}</p>
                 <p className="text-md text-muted-strong">&ldquo;{truncate(c.message_text, 140)}&rdquo;</p>
-                {c.outcome && (
-                  <p className="text-sm font-bold text-muted">Outcome: {outcomeLabel(c.outcome)}</p>
-                )}
               </div>
             ))}
           </div>
@@ -308,13 +291,8 @@ export default function AccountPage() {
                 )}
                 {r.status !== 'resolved' && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <button onClick={() => resolveRequest(r.token, 'scam')} className="text-sm font-bold bg-surface hover:bg-primary-tint border border-border px-4 py-2 rounded-full transition-colors duration-200 cursor-pointer">It was a scam</button>
-                    <button onClick={() => resolveRequest(r.token, 'legitimate')} className="text-sm font-bold bg-surface hover:bg-primary-tint border border-border px-4 py-2 rounded-full transition-colors duration-200 cursor-pointer">It was legitimate</button>
-                    <button onClick={() => resolveRequest(r.token, null)} className="text-sm font-bold bg-surface hover:bg-primary-tint border border-border px-4 py-2 rounded-full transition-colors duration-200 cursor-pointer">I&rsquo;m all set now</button>
+                    <button onClick={() => resolveRequest(r.token)} className="text-sm font-bold bg-surface hover:bg-primary-tint border border-border px-4 py-2 rounded-full transition-colors duration-200 cursor-pointer">I&rsquo;m all set now</button>
                   </div>
-                )}
-                {r.status === 'resolved' && r.outcome && (
-                  <p className="text-sm font-bold text-muted">Outcome: {outcomeLabel(r.outcome)}</p>
                 )}
               </div>
               );
@@ -373,15 +351,6 @@ export default function AccountPage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-2xl font-bold text-primary">{value}</p>
-      <p className="text-md text-muted-strong">{label}</p>
-    </div>
-  );
-}
-
 function StatusPill({ status, pendingManualSms }: { status: string; pendingManualSms?: boolean }) {
   if (status === 'sent' && pendingManualSms) {
     return <span className="text-sm font-bold px-3 py-1 rounded-full bg-caution-bg text-caution-ink">Not sent yet</span>;
@@ -393,12 +362,6 @@ function StatusPill({ status, pendingManualSms }: { status: string; pendingManua
   };
   const entry = map[status] || map.sent;
   return <span className={`text-sm font-bold px-3 py-1 rounded-full ${entry.className}`}>{entry.label}</span>;
-}
-
-function outcomeLabel(outcome: string): string {
-  if (outcome === 'scam') return 'It was a scam';
-  if (outcome === 'legitimate') return 'It was legitimate';
-  return 'Resolved';
 }
 
 function truncate(text: string, max: number): string {

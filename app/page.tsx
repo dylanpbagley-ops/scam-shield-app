@@ -102,7 +102,6 @@ export default async function WelcomePage() {
           <Button href="/signup" size="lg">Create a Free Account</Button>
           <Button href="/login" variant="secondary" size="lg">Log In</Button>
         </div>
-        <p className="animate-reveal-up scroll-reveal stagger-2 text-sm text-muted">No pressure, no jargon. You can always check a message without an account.</p>
       </section>
     </main>
   );
