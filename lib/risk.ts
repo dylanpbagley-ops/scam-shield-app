@@ -17,29 +17,6 @@ export function toRiskLevel(value: unknown): RiskLevel {
   return 'unsure';
 }
 
-export const RISK_STYLES: Record<RiskLevel, { container: string; ring: string }> = {
-  danger: {
-    container: 'bg-danger-bg border-danger text-danger-ink',
-    ring: 'bg-danger',
-  },
-  caution: {
-    container: 'bg-caution-bg border-caution text-caution-ink',
-    ring: 'bg-caution',
-  },
-  // A distinct neutral tone is deliberate — this should not read as "less
-  // bad than yellow." It's not a lower-confidence danger rating, it's a
-  // different kind of answer, so it needs to look visually distinct from
-  // the graded danger→caution→safe scale entirely.
-  unsure: {
-    container: 'bg-unsure-bg border-unsure text-unsure-ink',
-    ring: 'bg-unsure',
-  },
-  safe: {
-    container: 'bg-safe-bg border-safe text-safe-ink',
-    ring: 'bg-safe',
-  },
-};
-
 export const RISK_LABELS: Record<RiskLevel, string> = {
   danger: 'High Concern',
   caution: 'Some Concern',
@@ -74,7 +51,7 @@ export const TACTIC_DEFINITIONS: Record<keyof ManipulationProfile, string> = {
   reward: 'A prize, refund, or deal too good to be real, meant to override your caution.',
 };
 
-const TACTIC_DISPLAY_THRESHOLD = 20;
+export const TACTIC_DISPLAY_THRESHOLD = 20;
 
 // Shared with the UI so "which tactics count as present" never drifts
 // between what someone sees on screen and what gets saved to their history

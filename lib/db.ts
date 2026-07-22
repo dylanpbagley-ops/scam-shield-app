@@ -457,16 +457,6 @@ export async function listChecksForIdentity(userId: number | null, sessionId: st
   return result.rows;
 }
 
-export async function setCheckOutcome(checkId: number, identity: { userId: number | null; sessionId: string | null }, outcome: string) {
-  const db = await getDb();
-  const ownerClause = identity.userId ? `user_id = ?` : `session_id = ?`;
-  const ownerValue = identity.userId ?? identity.sessionId;
-  const result = await db.execute({
-    sql: `UPDATE checks SET outcome = ? WHERE id = ? AND ${ownerClause}`,
-    args: [outcome, checkId, ownerValue],
-  });
-  return result.rowsAffected > 0;
-}
 
 // ---------------------------------------------------------------------------
 // Practice sessions

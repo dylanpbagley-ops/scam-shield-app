@@ -12,6 +12,7 @@
     "@libsql/client": "^0.17.4",
     "bcryptjs": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
+    "motion": "^12.42.2",
     "next": "16.2.10",
     "nodemailer": "^9.0.3",
     "openai": "^6.45.0",

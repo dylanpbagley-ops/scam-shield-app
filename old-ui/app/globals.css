@@ -1,0 +1,385 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/* Raw palette — OKLCH, verified for WCAG contrast against its paired */
+/* surface (see design notes in DESIGN.md). Light values live in      */
+/* :root; [data-theme="dark"] overrides the same variable names so    */
+/* every Tailwind utility below just works in both themes.            */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --bg: oklch(1 0 0);
+  --surface: oklch(0.975 0.006 231);
+  --surface-raised: oklch(1 0 0);
+  --ink: oklch(0.19 0.02 231);
+  --muted: oklch(0.46 0.02 231);
+  --muted-strong: oklch(0.36 0.02 231);
+  --border: oklch(0.64 0.02 231 / 0.55);
+  --border-subtle: oklch(0.88 0.008 231);
+
+  --primary: oklch(0.47 0.11 231);
+  --primary-hover: oklch(0.42 0.11 231);
+  --primary-text: oklch(1 0 0);
+  --primary-tint: oklch(0.95 0.02 231);
+
+  --accent: oklch(0.68 0.14 45);
+  --accent-hover: oklch(0.63 0.15 45);
+  --accent-text: oklch(0.3 0.09 40);
+  --accent-tint: oklch(0.96 0.03 45);
+
+  --danger: oklch(0.42 0.09 25);
+  --danger-bg: oklch(0.96 0.02 25);
+  --danger-ink: oklch(0.32 0.07 25);
+  --danger-text: oklch(1 0 0);
+
+  --caution: oklch(0.72 0.13 80);
+  --caution-bg: oklch(0.96 0.03 80);
+  --caution-ink: oklch(0.28 0.05 70);
+  --caution-text: oklch(0.28 0.05 70);
+
+  --safe: oklch(0.42 0.08 150);
+  --safe-bg: oklch(0.95 0.02 150);
+  --safe-ink: oklch(0.3 0.06 150);
+  --safe-text: oklch(1 0 0);
+
+  --unsure: oklch(0.46 0.008 260);
+  --unsure-bg: oklch(0.93 0.006 260);
+  --unsure-ink: oklch(0.32 0.008 260);
+  --unsure-text: oklch(1 0 0);
+
+  --shadow-tint: 231 15%;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: oklch(0.16 0.012 231);
+  --surface: oklch(0.21 0.014 231);
+  --surface-raised: oklch(0.24 0.016 231);
+  --ink: oklch(0.95 0.01 231);
+  --muted: oklch(0.68 0.02 231);
+  --muted-strong: oklch(0.78 0.018 231);
+  --border: oklch(0.49 0.024 231 / 0.65);
+  --border-subtle: oklch(0.27 0.016 231);
+
+  --primary: oklch(0.72 0.11 231);
+  --primary-hover: oklch(0.78 0.1 231);
+  --primary-text: oklch(0.16 0.012 231);
+  --primary-tint: oklch(0.26 0.03 231);
+
+  --accent: oklch(0.75 0.13 45);
+  --accent-hover: oklch(0.8 0.12 45);
+  --accent-text: oklch(0.18 0.05 40);
+  --accent-tint: oklch(0.26 0.03 45);
+
+  --danger: oklch(0.58 0.13 25);
+  --danger-bg: oklch(0.24 0.045 25);
+  --danger-ink: oklch(0.85 0.06 25);
+  --danger-text: oklch(1 0 0);
+
+  --caution: oklch(0.72 0.13 80);
+  --caution-bg: oklch(0.26 0.045 80);
+  --caution-ink: oklch(0.85 0.08 80);
+  --caution-text: oklch(0.22 0.05 70);
+
+  --safe: oklch(0.52 0.11 150);
+  --safe-bg: oklch(0.24 0.04 150);
+  --safe-ink: oklch(0.82 0.07 150);
+  --safe-text: oklch(1 0 0);
+
+  --unsure: oklch(0.55 0.01 260);
+  --unsure-bg: oklch(0.26 0.012 260);
+  --unsure-ink: oklch(0.82 0.012 260);
+  --unsure-text: oklch(1 0 0);
+
+  --shadow-tint: 231 90%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tailwind theme mapping — "inline" so every utility below re-reads   */
+/* the variables above on every render, which is what lets a single   */
+/* [data-theme] attribute swap the whole palette with no JS re-render. */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-primary-tint: var(--primary-tint);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-tint: var(--accent-tint);
+
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-text: var(--danger-text);
+
+  --color-caution: var(--caution);
+  --color-caution-bg: var(--caution-bg);
+  --color-caution-ink: var(--caution-ink);
+  --color-caution-text: var(--caution-text);
+
+  --color-safe: var(--safe);
+  --color-safe-bg: var(--safe-bg);
+  --color-safe-ink: var(--safe-ink);
+  --color-safe-text: var(--safe-text);
+
+  --color-unsure: var(--unsure);
+  --color-unsure-bg: var(--unsure-bg);
+  --color-unsure-ink: var(--unsure-ink);
+  --color-unsure-text: var(--unsure-text);
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-md: 1.125rem;
+  --text-md--line-height: 1.55;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 2.25rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.1;
+  --text-display: 3.25rem;
+  --text-display--line-height: 1.05;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --shadow-xs: 0 1px 2px oklch(20% 0.03 var(--shadow-tint) / 0.06);
+  --shadow-sm: 0 1px 3px oklch(20% 0.03 var(--shadow-tint) / 0.09), 0 1px 2px oklch(20% 0.03 var(--shadow-tint) / 0.06);
+  --shadow-md: 0 8px 20px oklch(20% 0.03 var(--shadow-tint) / 0.1), 0 2px 6px oklch(20% 0.03 var(--shadow-tint) / 0.06);
+  --shadow-lg: 0 18px 40px oklch(20% 0.03 var(--shadow-tint) / 0.14), 0 4px 12px oklch(20% 0.03 var(--shadow-tint) / 0.08);
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* A mild dose of Fraunces' SOFT axis — warmer, rounder terminals than the
+   sharp default, without tipping into a childish/display-toy feel. */
+.font-display {
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 30;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* A clearly visible focus ring everywhere — helps anyone navigating by
+   keyboard or switch device keep track of where they are on the page. */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion: purposeful and lively, but every animated element gets a    */
+/* reduced-motion fallback (crossfade or instant), never just "off".   */
+/* ------------------------------------------------------------------ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes chat-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes chat-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-reveal-up {
+  animation: reveal-up 480ms var(--ease-out-quart) both;
+}
+
+.animate-reveal-scale {
+  animation: reveal-scale 420ms var(--ease-out-quart) both;
+}
+
+.animate-chat-in-left {
+  animation: chat-in-left 320ms var(--ease-out-quart) both;
+}
+
+.animate-chat-in-right {
+  animation: chat-in-right 320ms var(--ease-out-quart) both;
+}
+
+.stagger-1 { animation-delay: 60ms; }
+.stagger-2 { animation-delay: 120ms; }
+.stagger-3 { animation-delay: 180ms; }
+.stagger-4 { animation-delay: 240ms; }
+
+/* A restrained spring — a hair of overshoot so a chat bubble feels like it
+   settles into place rather than just fading in, without becoming cartoonish. */
+@keyframes bubble-in-left {
+  0% { opacity: 0; transform: translateX(-14px) scale(0.94); }
+  60% { opacity: 1; transform: translateX(2px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes bubble-in-right {
+  0% { opacity: 0; transform: translateX(14px) scale(0.94); }
+  60% { opacity: 1; transform: translateX(-2px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.animate-bubble-in-left {
+  animation: bubble-in-left 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+.animate-bubble-in-right {
+  animation: bubble-in-right 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+/* Three-dot "typing…" indicator with real per-dot stagger instead of a flat pulse. */
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.typing-dot {
+  animation: typing-dot 1100ms ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll-driven reveals — progressive enhancement over .animate-reveal-up.
+   Where supported, a section's entrance is tied to its own scroll position
+   (animation-timeline: view()) instead of a fixed on-load timer; the base
+   .animate-reveal-up keyframe/class above remains the universal fallback. */
+/* ------------------------------------------------------------------ */
+@supports (animation-timeline: view()) {
+  .scroll-reveal {
+    animation-name: reveal-up;
+    animation-duration: 1ms; /* the timeline drives progress, not this value */
+    animation-timing-function: var(--ease-out-quart);
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* View Transitions — cross-route "living navigation" plus the two signature
+   button-expands-into-result morphs on Check and Practice. See layout.tsx
+   (page-in/page-out + anchored nav) and check/practice pages (the "morph"
+   share). Named transitions degrade to an instant swap without JS support. */
+/* ------------------------------------------------------------------ */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@keyframes page-fade-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+::view-transition-old(.page-out) {
+  animation: 150ms var(--ease-out-quart) both page-fade-out;
+}
+::view-transition-new(.page-in) {
+  animation: 240ms var(--ease-out-quart) 90ms both page-fade-in;
+}
+
+/* The button-expands-into-panel morph (Check verdict, Practice debrief). A
+   light mid-flight blur hides the pixel-snapshot interpolation artifacts of
+   a pill morphing into a much larger panel. */
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+  animation-duration: 420ms;
+}
+@keyframes via-blur {
+  30% { filter: blur(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+  }
+}
