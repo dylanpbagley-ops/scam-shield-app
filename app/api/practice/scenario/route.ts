@@ -1,23 +1,16 @@
 import { NextResponse } from 'next/server';
-import OpenAI from 'openai';
 import { buildScenarioGeneratorPrompt } from '@/lib/scenario-prompts';
 import { isRateLimited, getClientKey, rateLimitResponse } from '@/lib/rate-limit';
-
-const openai = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
-
-// Groq's API accepts a `reasoning_format` field on chat completions that
-// isn't in the official OpenAI SDK's TypeScript types (Groq's API is
-// OpenAI-compatible but has some Groq-only extensions). This local type
-// widens the params type just enough to include it, so the request stays
-// fully type-checked everywhere else.
-type GroqChatCompletionParams = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming & {
-  reasoning_format?: "hidden" | "parsed" | "raw";
-};
+import { runJsonChat } from '@/lib/practice-ai';
 
 const MAX_DESCRIPTION_LENGTH = 300;
+
+const SCENARIO_SCHEMA = {
+  title: { type: 'string', description: 'A short 3-6 word scenario name' },
+  description: { type: 'string', description: 'One sentence describing what the user will practice recognizing' },
+  personaDescription: { type: 'string', description: "2-3 sentences describing who the scammer is pretending to be and what they want, written so another AI can role-play the part" },
+  startMessage: { type: 'string', description: 'The scammer\'s opening message or line, written exactly as they would actually send or say it' },
+};
 
 export async function POST(req: Request) {
   if (isRateLimited(`practice-scenario:${getClientKey(req)}`, 15, 60_000)) return rateLimitResponse();
@@ -34,17 +27,12 @@ export async function POST(req: Request) {
 
     const prompt = buildScenarioGeneratorPrompt(mode, description ? String(description).slice(0, MAX_DESCRIPTION_LENGTH) : undefined);
 
-    const completion = await openai.chat.completions.create({
-      model: "openai/gpt-oss-20b",
-      messages: [{ role: 'system', content: prompt }],
-      response_format: { type: 'json_object' },
-      // Groq-only field (not in the official OpenAI SDK types); safe to send,
-      // but needs the `as any` cast below on the call to satisfy the type-checker.
-      reasoning_format: "hidden",
+    const raw = await runJsonChat({
+      system: prompt,
+      userContent: 'Generate the scenario now.',
+      jsonSchema: SCENARIO_SCHEMA,
       temperature: mode === 'random' ? 1.1 : 0.8,
-    } as GroqChatCompletionParams);
-
-    const raw = JSON.parse(completion.choices[0].message?.content || '{}');
+    });
 
     const scenario = {
       id: `generated-${Date.now()}`,

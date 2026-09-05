@@ -1,26 +1,13 @@
 import { NextResponse } from 'next/server';
-import OpenAI from 'openai';
 import { findFixedScenario, buildScenarioSystemPrompt } from '@/lib/scenario-prompts';
 import { isRateLimited, getClientKey, rateLimitResponse } from '@/lib/rate-limit';
-
-const openai = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
-
-// Groq's API accepts a `reasoning_format` field on chat completions that
-// isn't in the official OpenAI SDK's TypeScript types (Groq's API is
-// OpenAI-compatible but has some Groq-only extensions). This local type
-// widens the params type just enough to include it, so the request stays
-// fully type-checked everywhere else.
-type GroqChatCompletionParams = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming & {
-  reasoning_format?: "hidden" | "parsed" | "raw";
-};
+import { runPlainChat } from '@/lib/practice-ai';
 
 const MAX_REPLY_LENGTH = 1000;
 const MAX_TURNS = 40;
 
 type ChatMessage = { role: string; content: string };
+type CleanMessage = { role: 'user' | 'assistant'; content: string };
 
 export async function POST(req: Request) {
   if (isRateLimited(`practice:${getClientKey(req)}`, 40, 60_000)) return rateLimitResponse();
@@ -49,25 +36,44 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unknown scenario.' }, { status: 400 });
     }
 
-    const cleanMessages: { role: 'user' | 'assistant'; content: string }[] = messages
+    const rawClean: CleanMessage[] = messages
       .filter((m: unknown): m is ChatMessage => !!m && typeof m === 'object' && typeof (m as ChatMessage).content === 'string')
       .map((m: ChatMessage) => ({
         role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
         content: m.content.slice(0, MAX_REPLY_LENGTH),
       }));
 
-    const completion = await openai.chat.completions.create({
-      model: "openai/gpt-oss-20b",
-      // Groq-only field (not in the official OpenAI SDK types); safe to send,
-      // but needs the `as any` cast below on the call to satisfy the type-checker.
-      reasoning_format: "hidden",
-      messages: [
-        { role: "system", content: buildScenarioSystemPrompt(persona) },
-        ...cleanMessages,
-      ],
-    } as GroqChatCompletionParams);
+    // Claude's API requires the message list to start with "user" and to
+    // strictly alternate roles (no two consecutive messages with the same
+    // role) — Groq/OpenAI-style APIs don't enforce this, so this app's own
+    // message list was never guaranteed to satisfy it. In normal use this
+    // chat is already one clean turn each way, but this guards against any
+    // edge case (a client retry, a dropped turn) producing a list that would
+    // otherwise make the Claude call fail outright: it drops a leading
+    // non-user message, and merges any run of consecutive same-role
+    // messages into one, joined by a newline, preserving all the text.
+    const cleanMessages: CleanMessage[] = [];
+    for (const m of rawClean) {
+      const last = cleanMessages[cleanMessages.length - 1];
+      if (last && last.role === m.role) {
+        last.content = `${last.content}\n${m.content}`;
+      } else {
+        cleanMessages.push({ ...m });
+      }
+    }
+    while (cleanMessages.length > 0 && cleanMessages[0].role !== 'user') {
+      cleanMessages.shift();
+    }
 
-    const reply = completion.choices[0].message?.content || "No response generated.";
+    if (cleanMessages.length === 0) {
+      return NextResponse.json({ error: 'Invalid conversation.' }, { status: 400 });
+    }
+
+    const reply = await runPlainChat({
+      system: buildScenarioSystemPrompt(persona),
+      messages: cleanMessages,
+    });
+
     return NextResponse.json({ reply });
     
   } catch (error) {
