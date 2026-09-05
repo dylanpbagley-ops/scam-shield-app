@@ -29,10 +29,21 @@ export const groqClient = new OpenAI({
 
 // Claude client, only constructed when actually needed (avoids requiring
 // ANTHROPIC_API_KEY to be set at all when running in Groq mode).
+//
+// ANTHROPIC_WORKSPACE_ID: only needed if the API key is an "unscoped"
+// (multi-workspace / organization-level) key rather than one created
+// already bound to a single workspace. Anthropic rejects unscoped keys
+// with a 400 unless this header names which workspace to bill/run against.
+// Safe to leave unset if the key is already workspace-scoped — the header
+// is simply omitted in that case.
 let _anthropicClient: Anthropic | null = null;
 export function getAnthropicClient(): Anthropic {
   if (!_anthropicClient) {
-    _anthropicClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID;
+    _anthropicClient = new Anthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY,
+      defaultHeaders: workspaceId ? { "anthropic-workspace-id": workspaceId } : undefined,
+    });
   }
   return _anthropicClient;
 }
