@@ -26,9 +26,10 @@ export async function POST(req: Request) {
     const prompt = buildScenarioGeneratorPrompt(mode, description ? String(description).slice(0, MAX_DESCRIPTION_LENGTH) : undefined);
 
     const completion = await openai.chat.completions.create({
-      model: "llama-3.1-8b-instant",
+      model: "openai/gpt-oss-20b",
       messages: [{ role: 'system', content: prompt }],
       response_format: { type: 'json_object' },
+      reasoning_format: "hidden",
       temperature: mode === 'random' ? 1.1 : 0.8,
     });
 

@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const trimmedMessage = message.trim().slice(0, MAX_MESSAGE_LENGTH);
 
     const completion = await openai.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [
         {
           role: "system",
@@ -57,6 +57,7 @@ export async function POST(req: Request) {
         }
       ],
       response_format: { type: "json_object" },
+      reasoning_format: "hidden",
     });
 
     const raw = JSON.parse(completion.choices[0].message?.content || '{}');

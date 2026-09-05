@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     }
 
     const completion = await openai.chat.completions.create({
-      model: "llama-3.1-8b-instant",
+      model: "openai/gpt-oss-20b",
       messages: [
         {
           role: "system",
@@ -50,6 +50,7 @@ export async function POST(req: Request) {
         }
       ],
       response_format: { type: "json_object" },
+      reasoning_format: "hidden",
     });
 
     const result = JSON.parse(completion.choices[0].message?.content || '{}');

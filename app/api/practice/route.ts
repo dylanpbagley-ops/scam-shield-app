@@ -48,7 +48,8 @@ export async function POST(req: Request) {
       }));
 
     const completion = await openai.chat.completions.create({
-      model: "llama-3.1-8b-instant",
+      model: "openai/gpt-oss-20b",
+      reasoning_format: "hidden",
       messages: [
         { role: "system", content: buildScenarioSystemPrompt(persona) },
         ...cleanMessages,
