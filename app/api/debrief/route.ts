@@ -9,6 +9,15 @@ const openai = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1",
 });
 
+// Groq's API accepts a `reasoning_format` field on chat completions that
+// isn't in the official OpenAI SDK's TypeScript types (Groq's API is
+// OpenAI-compatible but has some Groq-only extensions). This local type
+// widens the params type just enough to include it, so the request stays
+// fully type-checked everywhere else.
+type GroqChatCompletionParams = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming & {
+  reasoning_format?: "hidden" | "parsed" | "raw";
+};
+
 export async function POST(req: Request) {
   if (isRateLimited(`debrief:${getClientKey(req)}`, 20, 60_000)) return rateLimitResponse();
 
@@ -50,8 +59,10 @@ export async function POST(req: Request) {
         }
       ],
       response_format: { type: "json_object" },
+      // Groq-only field (not in the official OpenAI SDK types); safe to send,
+      // but needs the `as any` cast below on the call to satisfy the type-checker.
       reasoning_format: "hidden",
-    });
+    } as GroqChatCompletionParams);
 
     const result = JSON.parse(completion.choices[0].message?.content || '{}');
     const recognizedTactics = Array.isArray(result.recognizedTactics) ? result.recognizedTactics : [];
