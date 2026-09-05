@@ -201,8 +201,8 @@ export function CheckAnimation({ passed, active, hasPlayedOnce, onComplete, skip
 
   if (passed) {
     return (
-      <div className="flex h-full min-h-dvh w-full flex-col items-center justify-center gap-6 bg-primary-step-4 px-4 py-16">
-        <div className="h-[72dvh] w-full max-w-6xl sm:h-[78dvh]">
+      <div className="flex h-full min-h-svh w-full flex-col items-center justify-center gap-6 bg-primary-step-4 px-4 py-16">
+        <div className="h-[72svh] w-full max-w-6xl sm:h-[78svh]">
           {hasReplayed ? (
             <AutoplayScene key={replayKey} beats={beats} active hasPlayedOnce={false} onComplete={() => {}} />
           ) : (
@@ -224,8 +224,8 @@ export function CheckAnimation({ passed, active, hasPlayedOnce, onComplete, skip
   }
 
   return (
-    <div className="flex h-full min-h-dvh w-full flex-col items-center justify-center gap-10 bg-primary-step-4 px-4 py-16">
-      <div className="h-[72dvh] w-full max-w-6xl sm:h-[78dvh]">
+    <div className="flex h-full min-h-svh w-full flex-col items-center justify-center gap-10 bg-primary-step-4 px-4 py-16">
+      <div className="h-[72svh] w-full max-w-6xl sm:h-[78svh]">
         <AutoplayScene beats={beats} active={active} hasPlayedOnce={hasPlayedOnce} onComplete={onComplete} skip={skip} />
       </div>
       <ScrollArrow size="lg" visible={hasPlayedOnce} className="text-ink" />

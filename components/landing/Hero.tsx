@@ -80,7 +80,7 @@ export function Hero() {
   }, [reducedMotion]);
 
   return (
-    <section className="relative flex min-h-dvh flex-col items-center justify-center gap-6 overflow-hidden bg-primary px-4 py-24 text-center">
+    <section className="relative flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden bg-primary px-4 py-24 text-center">
       <LandingHeader />
       <h1 className="text-balance text-center font-serif text-[clamp(3rem,1.5rem+7vw,7.5rem)] leading-[0.95] text-white">
         Scam Shield

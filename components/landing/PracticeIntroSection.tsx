@@ -18,7 +18,7 @@ export function PracticeIntroSection({ active, revealed }: PracticeIntroSectionP
   return (
     <div
       ref={ref}
-      className="flex h-full min-h-dvh w-full flex-col items-center justify-center gap-10 bg-primary-step-5 px-4 py-24 text-center"
+      className="flex h-full min-h-svh w-full flex-col items-center justify-center gap-10 bg-primary-step-5 px-4 py-24 text-center"
     >
       <motion.div
         initial={{ opacity: 0, y: 16 }}
