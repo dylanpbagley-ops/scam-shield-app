@@ -98,6 +98,14 @@ export async function runJsonChat(params: {
   userContent: string;
   jsonSchema: Record<string, unknown>;
   temperature?: number;
+  // Ceiling for the model's JSON response. The debrief's replay array grows
+  // with conversation length (one entry per message), so callers with
+  // potentially long output should pass a higher value than the default —
+  // a truncated tool call previously produced malformed JSON that crashed
+  // the debrief screen on render (missing `replay` -> `.filter` on
+  // undefined). Default kept modest since most callers (e.g. the scenario
+  // generator) return small, fixed-shape objects.
+  maxTokens?: number;
 }): Promise<Record<string, unknown>> {
   const provider = getPracticeAIProvider();
 
@@ -105,7 +113,7 @@ export async function runJsonChat(params: {
     const client = getAnthropicClient();
     const response = await client.messages.create({
       model: CLAUDE_CHAT_MODEL,
-      max_tokens: 1024,
+      max_tokens: params.maxTokens ?? 1024,
       temperature: params.temperature,
       system: params.system,
       messages: [{ role: "user", content: params.userContent }],
@@ -122,6 +130,16 @@ export async function runJsonChat(params: {
       ],
       tool_choice: { type: "tool", name: "return_result" },
     });
+    // If Claude hit the token ceiling mid tool-call, the JSON it was
+    // building got cut off. The SDK still hands back a tool_use block in
+    // that case, but its `input` can be missing required fields (e.g. a
+    // dropped `replay` array), which used to reach the client as a
+    // "successful" response with a shape the UI couldn't render. Fail
+    // loudly here instead, so the caller's try/catch turns it into a
+    // proper error response the UI already knows how to show.
+    if (response.stop_reason === "max_tokens") {
+      throw new Error("Claude response was truncated before completing (hit max_tokens).");
+    }
     const toolBlock = response.content.find((b) => b.type === "tool_use");
     if (toolBlock && toolBlock.type === "tool_use") {
       return toolBlock.input as Record<string, unknown>;

@@ -48,10 +48,40 @@ export async function POST(req: Request) {
     const result = await runJsonChat({
       system: DEBRIEF_SYSTEM_PROMPT,
       userContent: JSON.stringify(messages),
+      // One replay entry per chat message (up to MAX_TURNS = 40 in
+      // /api/practice), each with a tactic name + 1-sentence explanation.
+      // The previous 1024-token default could truncate this mid-response
+      // on longer conversations, which crashed the debrief screen on the
+      // client (it expected `replay` to always be a full array). Sized
+      // generously for the longest conversations this app allows.
+      maxTokens: 4096,
       jsonSchema: DEBRIEF_SCHEMA,
     });
-    const recognizedTactics = Array.isArray(result.recognizedTactics) ? result.recognizedTactics : [];
-    const missedCues = Array.isArray(result.missedCues) ? result.missedCues : [];
+    const recognizedTactics = Array.isArray(result.recognizedTactics)
+      ? result.recognizedTactics.filter((t): t is string => typeof t === 'string')
+      : [];
+    const missedCues = Array.isArray(result.missedCues)
+      ? result.missedCues.filter((t): t is string => typeof t === 'string')
+      : [];
+    // Defensive: sanitize `replay` the same way, so a malformed or partial
+    // AI response (wrong provider, truncation, a future prompt change)
+    // degrades to an empty replay list instead of crashing the debrief
+    // screen, which used to call `.filter()` directly on whatever came
+    // back here, even if it wasn't an array.
+    const replay = Array.isArray(result.replay)
+      ? result.replay.filter(
+          (item): item is { role: string; content: string; tacticUsed: string; explanation: string } =>
+            !!item &&
+            typeof item === 'object' &&
+            (item as Record<string, unknown>).role !== undefined &&
+            typeof (item as Record<string, unknown>).content === 'string' &&
+            typeof (item as Record<string, unknown>).tacticUsed === 'string' &&
+            typeof (item as Record<string, unknown>).explanation === 'string'
+        )
+      : [];
+    const overallFeedback = typeof result.overallFeedback === 'string'
+      ? result.overallFeedback
+      : "Here's how your conversation went.";
 
     const identity = await getIdentity(true);
     const { scenariosCompleted } = await recordPracticeSession({
@@ -65,7 +95,13 @@ export async function POST(req: Request) {
     });
     await logUsageEvent({ userId: identity.userId, sessionId: identity.sessionId, eventType: 'practice_scenario_finished' });
 
-    return NextResponse.json({ ...result, recognizedTactics, missedCues, scenariosCompleted });
+    return NextResponse.json({
+      overallFeedback,
+      recognizedTactics,
+      missedCues,
+      replay,
+      scenariosCompleted,
+    });
     
   } catch (error) {
     console.error("Debrief Error:", error);

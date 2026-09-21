@@ -66,10 +66,18 @@ export function DebriefView({ status, debrief, scenarioTitle, onRetry, onRestart
   if (status === "loading") return <LoadingState />;
   if (status === "error" || !debrief) return <ErrorState onRetry={onRetry} />;
 
-  const recognized = debrief.recognizedTactics.filter(isRealValue);
-  const missed = debrief.missedCues.filter(isRealValue);
+  // Defensive: these should always be arrays (the API route sanitizes its
+  // response before sending it), but an unguarded `.filter()` here used to
+  // throw and silently freeze this screen whenever the AI provider's
+  // response came back shaped differently than expected (e.g. a truncated
+  // Claude response missing `replay`). Falling back to an empty array
+  // keeps this screen rendering the rest of the debrief either way.
+  const recognized = (Array.isArray(debrief.recognizedTactics) ? debrief.recognizedTactics : []).filter(isRealValue);
+  const missed = (Array.isArray(debrief.missedCues) ? debrief.missedCues : []).filter(isRealValue);
   const hasGroups = recognized.length > 0 || missed.length > 0;
-  const annotatedReplay = debrief.replay.filter((item) => isRealValue(item.tacticUsed) || item.role === "user");
+  const annotatedReplay = (Array.isArray(debrief.replay) ? debrief.replay : []).filter(
+    (item) => isRealValue(item.tacticUsed) || item.role === "user"
+  );
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-12 sm:py-16">
