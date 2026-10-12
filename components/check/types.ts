@@ -9,4 +9,5 @@ export interface AnalyzeResult {
   manipulationProfile: ManipulationProfile;
   nextStep: string;
   checkId: number;
+  warningSigns?: string[];
 }

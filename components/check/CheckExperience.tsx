@@ -1,52 +1,11 @@
 "use client";
-
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { InputPanel } from "./InputPanel";
 import { ResultView } from "./ResultView";
 import type { AnalyzeResult, InputType } from "./types";
-
-const GENERIC_ERROR = "The analyzer encountered an error. Please try again.";
-
-async function parseJsonSafe(res: Response) {
-  try {
-    return await res.json();
-  } catch {
-    return {};
-  }
-}
-
 export function CheckExperience() {
-  const [result, setResult] = useState<AnalyzeResult | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(message: string, inputType: InputType) {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, inputType }),
-      });
-      const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || GENERIC_ERROR);
-      setResult(data as AnalyzeResult);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : GENERIC_ERROR);
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  function reset() {
-    setResult(null);
-    setError(null);
-  }
-
-  if (result) {
-    return <ResultView result={result} onReset={reset} />;
-  }
-
-  return <InputPanel onSubmit={handleSubmit} submitting={submitting} error={error} />;
+ const [result,setResult] = useState<AnalyzeResult | null>(null); const [message,setMessage] = useState(""); const [submitting,setSubmitting] = useState(false); const [error,setError] = useState<string | null>(null); const inFlight = useRef(false);
+ async function submit(text: string,inputType: InputType) { if(inFlight.current) return; inFlight.current=true;setSubmitting(true);setError(null);try {const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,inputType})});const data=await response.json();if(!response.ok)throw new Error(data.error || "We couldn't check the message. Try again.");setMessage(text);setResult(data);window.scrollTo(0,0);}catch(error){setError(error instanceof Error?error.message:"We couldn't check the message. Try again.");}finally{setSubmitting(false);inFlight.current=false;} }
+ if(result)return <ResultView result={result} message={message} onReset={()=>{setResult(null);setMessage("");setError(null);window.scrollTo(0,0);}}/>;
+ return <InputPanel onSubmit={submit} submitting={submitting} error={error}/>;
 }

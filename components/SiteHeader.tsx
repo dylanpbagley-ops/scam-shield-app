@@ -1,46 +1,11 @@
 "use client";
-
-import { useNavigation, type Screen } from "./NavigationContext";
-import { TextSizeToggle } from "./TextSizeToggle";
-
-const NAV_ITEMS: { screen: Screen; label: string }[] = [
-  { screen: "check", label: "Check a Message" },
-  { screen: "practice", label: "Practice Studio" },
-];
-
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+const links = [["/check", "Check a Message"], ["/practice", "Practice Studio"], ["/resources", "Resources"], ["/about", "About"]];
 export function SiteHeader() {
-  const { screen, goTo } = useNavigation();
-
-  return (
-    <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-line bg-canvas/95 backdrop-blur">
-      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4">
-        <button
-          type="button"
-          onClick={() => goTo("landing")}
-          className="font-serif text-lg text-ink transition-colors hover:text-primary-deep"
-        >
-          Scam Shield
-        </button>
-        <nav className="flex items-center gap-1 text-sm font-medium">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.screen}
-              type="button"
-              onClick={() => goTo(item.screen)}
-              aria-current={screen === item.screen ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 transition-colors ${
-                screen === item.screen
-                  ? "bg-primary-tint text-primary-deep"
-                  : "text-muted hover:bg-surface hover:text-ink"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <span className="mx-2 h-5 w-px bg-line" aria-hidden="true" />
-          <TextSizeToggle />
-        </nav>
-      </div>
-    </header>
-  );
+ const pathname = usePathname(); const [open, setOpen] = useState(false);
+ const navigation = links.map(([href,label]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>);
+ return <header className="site-header"><div className="header-inner"><Link href="/" aria-label="ScamSavvy home" onClick={() => setOpen(false)}><Image src="/brand/scamsavvy-horizontal.svg" alt="ScamSavvy" width={196} height={49} className="brand-logo" priority /></Link><nav className="desktop-nav" aria-label="Site navigation">{navigation}</nav><button className="menu-button" type="button" aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>Menu <span aria-hidden="true">{open ? "×" : "☰"}</span></button></div><nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation" hidden={!open}>{navigation}</nav></header>;
 }

@@ -1,11 +1,4 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
-
-export const metadata: Metadata = {
-  title: "Practice Studio — Scam Shield",
-  description: "Rehearse a conversation with a simulated scammer in a safe, guided practice session.",
-};
-
-export default function PracticePage() {
-  return <AppShell initialScreen="practice" />;
-}
+import { PracticeExperience } from "@/components/practice/PracticeExperience";
+export const metadata: Metadata = { title: "Practice Studio", description: "Practice safe decisions in fictional conversations, including legitimate situations and scams." };
+export default function PracticePage() { return <PracticeExperience />; }

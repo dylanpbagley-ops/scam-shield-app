@@ -1,9 +1,3 @@
-import { NextResponse } from 'next/server';
-import { getStatsForIdentity } from '@/lib/db';
-import { getIdentity } from '@/lib/identity';
+import { retiredFeature } from "@/lib/retired-feature";
+export const GET = retiredFeature;
 
-export async function GET() {
-  const identity = await getIdentity(false);
-  const stats = await getStatsForIdentity(identity.userId, identity.sessionId);
-  return NextResponse.json({ stats, loggedIn: !!identity.userId });
-}

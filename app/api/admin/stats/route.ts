@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdminSummary } from '@/lib/db';
+import { getToolUsageSummary } from '@/lib/ai-usage';
 import { isRateLimited, getClientKey, rateLimitResponse } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
@@ -18,6 +18,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Incorrect password.' }, { status: 401 });
   }
 
-  const summary = await getAdminSummary();
-  return NextResponse.json({ summary });
+  try {
+    const summary = await getToolUsageSummary();
+    return NextResponse.json({ summary });
+  } catch {
+    return NextResponse.json({ error: 'Usage totals are temporarily unavailable.' }, { status: 503 });
+  }
 }

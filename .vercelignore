@@ -1,0 +1,25 @@
+# Private source references and local artifacts are not part of the website.
+Claude outputs/
+Presentation and Outreach materials/
+artifacts/
+data/
+old-ui/
+.impeccable/
+.env*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+scam-shield-allcodeexport-*.xml
+repomix-output.xml
+scam-shield-changes.patch
+*.rej
+.claude/
+.agents/
+.codex/
+*.tsbuildinfo
+AGENTS.md
+CLAUDE.md
+DESIGN.md
+PRODUCT.md
+Restructure landing page prompt.md

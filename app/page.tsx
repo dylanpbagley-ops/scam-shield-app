@@ -1,12 +1,4 @@
-import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
-
-export const metadata: Metadata = {
-  title: "Scam Shield — Spot scams before you act on them",
-  description:
-    "Check a suspicious message in seconds, or rehearse a real scam conversation in a safe space. Backed by research on psychological inoculation.",
-};
-
+import Link from "next/link";
 export default function HomePage() {
-  return <AppShell initialScreen="landing" />;
+ return <div className="home-page"><p className="eyebrow">Free tools and community workshops</p><h1>Spot the tactics.<br className="sm:hidden" /> Practice your response.</h1><p className="home-intro">Practical scam-awareness tools to help you take a minute before you act.</p><div className="tools-grid"><section className="tool-card"><div className="tool-heading"><h2>Check a Message</h2></div><p>Review a suspicious text, email, or screenshot for warning signs.</p><Link className="action" href="/check">Check a Message <span aria-hidden="true">→</span></Link></section><section className="tool-card"><div className="tool-heading"><h2>Practice Studio</h2></div><p>Practice a conversation, then reflect on how to check before acting.</p><Link className="action" href="/practice">Open Practice Studio <span aria-hidden="true">→</span></Link></section></div><p className="small-note">Free to use. No account needed.</p><section className="pause-banner"><div><h2>Take a minute.</h2><p>If someone is rushing you, pause. Verify using a number or website you find independently.</p></div><Link className="text-link" href="/resources">Simple reminders →</Link></section><section className="program-grid"><div><h2>A free community program</h2><p>Created by Dylan Bagley, ScamSavvy helps seniors learn about scam pressure through practical workshops.</p><Link className="text-link" href="/about">About ScamSavvy →</Link></div><div className="keep-learning"><h3>Keep learning</h3><Link className="text-link" href="/resources#booklet">Participant booklet →</Link><Link className="text-link" href="/resources?help=responded">If you may have been scammed →</Link></div></section></div>;
 }

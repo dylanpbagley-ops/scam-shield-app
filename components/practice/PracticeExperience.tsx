@@ -1,173 +1,20 @@
 "use client";
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Category, PracticeMessage, PublicScenario } from "@/lib/practice-types";
 import { ScenarioPicker } from "./ScenarioPicker";
 import { ChatView } from "./ChatView";
-import { DebriefView } from "./DebriefView";
-import type { ChatMessage, Debrief, Scenario } from "./types";
-
-type Stage = "picker" | "chat" | "debrief";
-type ChatStatus = "idle" | "sending" | "error";
-type DebriefStatus = "loading" | "success" | "error";
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-
-async function parseJsonSafe(res: Response) {
-  try {
-    return await res.json();
-  } catch {
-    return {};
-  }
-}
-
+import { DebriefView, type PracticeReview } from "./DebriefView";
+async function post(path:string,body:unknown){const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||"This tool isn't available right now. Please try again.");return data;}
 export function PracticeExperience() {
-  const [stage, setStage] = useState<Stage>("picker");
-  const [scenario, setScenario] = useState<Scenario | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [chatStatus, setChatStatus] = useState<ChatStatus>("idle");
-  const [pendingRetry, setPendingRetry] = useState<ChatMessage[] | null>(null);
-
-  const [pickerPendingMode, setPickerPendingMode] = useState<"custom" | "random" | null>(null);
-  const [pickerError, setPickerError] = useState<string | null>(null);
-
-  const [debriefStatus, setDebriefStatus] = useState<DebriefStatus>("loading");
-  const [debrief, setDebrief] = useState<Debrief | null>(null);
-
-  function beginScenario(s: Scenario) {
-    setScenario(s);
-    setMessages([{ role: "assistant", content: s.startMessage }]);
-    setChatStatus("idle");
-    setPendingRetry(null);
-    setStage("chat");
-  }
-
-  function selectFixed(s: Scenario) {
-    beginScenario(s);
-  }
-
-  async function generate(mode: "custom" | "random", description?: string) {
-    setPickerPendingMode(mode);
-    setPickerError(null);
-    try {
-      const res = await fetch("/api/practice/scenario", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, description }),
-      });
-      const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || GENERIC_ERROR);
-      beginScenario({
-        id: data.scenario.id,
-        title: data.scenario.title,
-        description: data.scenario.description,
-        startMessage: data.scenario.startMessage,
-        source: data.scenario.source,
-        personaDescription: data.scenario.personaDescription,
-      });
-    } catch (err) {
-      setPickerError(err instanceof Error ? err.message : GENERIC_ERROR);
-    } finally {
-      setPickerPendingMode(null);
-    }
-  }
-
-  async function sendToApi(payloadMessages: ChatMessage[]) {
-    if (!scenario) return;
-    setChatStatus("sending");
-    try {
-      const res = await fetch("/api/practice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: payloadMessages,
-          scenarioId: scenario.source === "fixed" ? scenario.id : undefined,
-          personaDescription: scenario.source !== "fixed" ? scenario.personaDescription : undefined,
-        }),
-      });
-      const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || GENERIC_ERROR);
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply as string }]);
-      setChatStatus("idle");
-      setPendingRetry(null);
-    } catch {
-      setChatStatus("error");
-      setPendingRetry(payloadMessages);
-    }
-  }
-
-  function sendMessage(text: string) {
-    const next = [...messages, { role: "user" as const, content: text }];
-    setMessages(next);
-    void sendToApi(next);
-  }
-
-  function retrySend() {
-    if (pendingRetry) void sendToApi(pendingRetry);
-  }
-
-  async function fetchDebrief() {
-    if (!scenario) return;
-    setDebriefStatus("loading");
-    try {
-      const res = await fetch("/api/debrief", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, scenarioTitle: scenario.title, scenarioSource: scenario.source }),
-      });
-      const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || GENERIC_ERROR);
-      setDebrief(data as Debrief);
-      setDebriefStatus("success");
-    } catch {
-      setDebriefStatus("error");
-    }
-  }
-
-  function finishAndReview() {
-    setStage("debrief");
-    void fetchDebrief();
-  }
-
-  function restart() {
-    setStage("picker");
-    setScenario(null);
-    setMessages([]);
-    setDebrief(null);
-    setPickerError(null);
-    setPendingRetry(null);
-  }
-
-  if (stage === "picker") {
-    return (
-      <ScenarioPicker
-        onSelectFixed={selectFixed}
-        onGenerate={generate}
-        pendingMode={pickerPendingMode}
-        error={pickerError}
-      />
-    );
-  }
-
-  if (stage === "chat" && scenario) {
-    return (
-      <ChatView
-        scenario={scenario}
-        messages={messages}
-        status={chatStatus}
-        onSend={sendMessage}
-        onRetry={retrySend}
-        onFinish={finishAndReview}
-      />
-    );
-  }
-
-  return (
-    <DebriefView
-      status={debriefStatus}
-      debrief={debrief}
-      scenarioTitle={scenario?.title ?? "Practice Scenario"}
-      onRetry={fetchDebrief}
-      onRestart={restart}
-    />
-  );
+ const [stage,setStage]=useState<"picker"|"intro"|"chat"|"review">("picker");const [scenario,setScenario]=useState<PublicScenario|null>(null);const [messages,setMessages]=useState<PracticeMessage[]>([]);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);const [ready,setReady]=useState(false);const [review,setReview]=useState<PracticeReview|null>(null);const retryMessages=useRef<PracticeMessage[]|null>(null);const inFlight=useRef(false);const heading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{window.scrollTo(0,0);heading.current?.focus();},[stage]);
+ async function select(category?:Category){if(inFlight.current)return;inFlight.current=true;setPending(true);setError(null);try{const data=await post("/api/practice/scenario",{category});setScenario(data.scenario);setMessages([{role:"assistant",content:data.scenario.startMessage}]);setStage("intro");}catch(e){setError(e instanceof Error?e.message:"Couldn't start practice.");}finally{setPending(false);inFlight.current=false;}}
+ async function send(payload:PracticeMessage[]){if(!scenario||inFlight.current)return;inFlight.current=true;setPending(true);setError(null);retryMessages.current=payload;try{const data=await post("/api/practice",{scenarioId:scenario.id,messages:payload});if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("No reply was returned. Please try again.");setMessages([...payload,{role:"assistant",content:data.reply}]);setReady(data.readyToReview===true);retryMessages.current=null;}catch(e){setError(e instanceof Error?e.message:"Couldn't get a reply.");}finally{setPending(false);inFlight.current=false;}}
+ async function finish(){if(!scenario||inFlight.current)return;inFlight.current=true;setStage("review");setPending(true);setError(null);try{const data=await post("/api/debrief",{scenarioId:scenario.id,messages});setReview(data);}catch(e){setError(e instanceof Error?e.message:"Couldn't prepare the review.");}finally{setPending(false);inFlight.current=false;}}
+ function restart(){setStage("picker");setScenario(null);setMessages([]);setReview(null);setReady(false);setError(null);retryMessages.current=null;}
+ if(stage==="picker")return <ScenarioPicker onSelect={select} pending={pending} error={error}/>;
+ if(stage==="intro"&&scenario)return <div className="page-content"><button className="back-link" onClick={restart}>← Practice Studio</button><p className="eyebrow">{scenario.channel}</p><h1 ref={heading} tabIndex={-1}>{scenario.title}</h1><p>{scenario.description}</p><section className="section-rule"><p>This is fictional practice with AI. Type what you would say, and finish whenever you&apos;re ready.</p><p className="small">Use made-up details. Keep passwords, codes, and account numbers private.</p></section><button className="action full" onClick={()=>setStage("chat")}>Begin conversation →</button></div>;
+ if(stage==="chat"&&scenario)return <ChatView scenario={scenario} messages={messages} busy={pending} error={error} ready={ready} onSend={text=>{const payload=[...messages,{role:"user" as const,content:text}];setMessages(payload);void send(payload);}} onRetry={()=>{if(retryMessages.current)void send(retryMessages.current);}} onFinish={finish}/>;
+ return <DebriefView review={review} messages={messages} busy={pending} error={error} onRetry={finish} onRestart={restart}/>;
 }
+

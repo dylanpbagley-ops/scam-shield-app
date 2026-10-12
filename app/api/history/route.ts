@@ -1,13 +1,3 @@
-import { NextResponse } from 'next/server';
-import { listChecksForIdentity } from '@/lib/db';
-import { getIdentity } from '@/lib/identity';
+import { retiredFeature } from "@/lib/retired-feature";
+export const GET = retiredFeature;
 
-export async function GET() {
-  const identity = await getIdentity(false);
-  if (!identity.userId && !identity.sessionId) {
-    return NextResponse.json({ checks: [] });
-  }
-
-  const checks = await listChecksForIdentity(identity.userId, identity.sessionId);
-  return NextResponse.json({ checks });
-}

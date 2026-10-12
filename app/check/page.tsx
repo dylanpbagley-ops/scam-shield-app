@@ -1,11 +1,4 @@
 import type { Metadata } from "next";
-import { AppShell } from "@/components/AppShell";
-
-export const metadata: Metadata = {
-  title: "Check a Message — Scam Shield",
-  description: "Paste a message, email, or photo of one and get a plain-language read on whether it's a scam.",
-};
-
-export default function CheckPage() {
-  return <AppShell initialScreen="check" />;
-}
+import { CheckExperience } from "@/components/check/CheckExperience";
+export const metadata: Metadata = { title: "Check a Message", description: "Look for concerns in a text, email, screenshot, or something a caller said." };
+export default function CheckPage() { return <CheckExperience />; }

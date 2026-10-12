@@ -1,4 +1,8 @@
-# Scam Shield
+# ScamSavvy
+
+The approved ScamSavvy redesign uses separate URLs for the homepage, Check a Message, Practice Studio, Resources, About and Privacy. Start with `npm run dev` and open http://localhost:3000.
+
+See [the implementation record](docs/scamsavvy-implementation.md) and [launch notes](docs/scamsavvy-launch.md) for current behavior and configuration. Run `npm test` for safeguard and scenario tests. The earlier documentation below describes the legacy version; accounts, saved history and second-opinion sharing are retired in the current app.
 
 A senior-friendly web app that helps people spot scams before they act on them. It has three parts:
 
